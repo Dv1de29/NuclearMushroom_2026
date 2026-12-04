@@ -32,6 +32,7 @@ from .models import (
 from .serializers import (
     DeviceTokenSerializer,
     EncryptedTaskSerializer,
+    NotificationSerializer,
     TaskCreateSerializer,
     TaskDelegateSerializer,
     TaskUpdateSerializer,
@@ -639,3 +640,19 @@ class DeviceUnregisterView(APIView):
                 details={'device_id': device_id},
             )
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class NotificationListView(APIView):
+    """
+    `GET /notifications/`: my latest notifications, newest first (at most
+    `MAX_NOTIFICATIONS`). Each has the task id and who caused it, never task content.
+    """
+
+    permission_classes = (IsStandardUser,)
+    MAX_NOTIFICATIONS = 100
+
+    def get(self, request):
+        notifications = Notification.objects.filter(user=request.user).select_related('actor')[
+            : self.MAX_NOTIFICATIONS
+        ]
+        return Response(NotificationSerializer(notifications, many=True).data)

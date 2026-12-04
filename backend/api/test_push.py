@@ -147,3 +147,49 @@ class PushTests(APITestCase):
                 self.assertLogs('api.push', 'ERROR'):
             push.deliver(pushes)
         self.assertEqual(send.call_count, 2)
+
+
+class NotificationListEndpointTests(APITestCase):
+    """`GET /api/notifications/`: my notifications, newest first, no task content."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.x, cls.y = _user('x'), _user('y')
+        team = Team.objects.create(name='Group A', created_by=cls.x)
+        TeamMembership.objects.create(user=cls.x, team=team, role=TeamMembership.Role.OWNER)
+        TeamMembership.objects.create(user=cls.y, team=team)
+        cls.task = Task.objects.create(
+            team=team, created_by=cls.x, ciphertext='c', nonce='n',
+            start_date=date(2026, 12, 1), end_date=date(2026, 12, 2),
+        )
+        cls.older = Notification.objects.create(
+            user=cls.y, task=cls.task, type=Notification.Type.ASSIGNED, actor=cls.x
+        )
+        cls.newer = Notification.objects.create(
+            user=cls.y, task=cls.task, type=Notification.Type.COMPLETED, actor=None
+        )
+        Notification.objects.create(  # someone else's
+            user=cls.x, task=cls.task, type=Notification.Type.REVIEW_REQUESTED, actor=cls.y
+        )
+
+    def test_requires_authentication(self):
+        self.assertEqual(self.client.get('/api/notifications/').status_code, 401)
+
+    def test_lists_only_mine_newest_first(self):
+        self.client.force_authenticate(self.y)
+        res = self.client.get('/api/notifications/')
+        self.assertEqual(res.status_code, 200, res.content)
+        body = res.json()
+        self.assertEqual([n['id'] for n in body], [self.newer.id, self.older.id])
+        self.assertEqual(
+            body[1],
+            {
+                'id': self.older.id,
+                'type': 'assigned',
+                'task': self.task.id,
+                'actor': {'id': self.x.id, 'username': 'x', 'image_url': ''},
+                'is_read': False,
+                'created_at': body[1]['created_at'],
+            },
+        )
+        self.assertIsNone(body[0]['actor'])

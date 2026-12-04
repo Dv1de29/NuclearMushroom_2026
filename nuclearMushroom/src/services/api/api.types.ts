@@ -291,12 +291,16 @@ export interface EncryptedTaskApiResponse {
 }
 
 /** In-app notification aligned with `api.models.Notification` (never contains plaintext task content). */
+/**
+ * One of my notifications, from `GET /notifications/` (newest first). No task content:
+ * the app finds the task by id and shows its decrypted title.
+ */
 export interface NotificationApiResponse {
   id: number;
-  user: number;
   task: number;
   type: NotificationTypeApi;
-  actor: number | null;
+  /** Who caused it; `null` if that account is gone. */
+  actor: { id: number; username: string; image_url: string } | null;
   is_read: boolean;
   created_at: string;
 }
