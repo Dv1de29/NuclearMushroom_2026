@@ -29,7 +29,7 @@ export default function HomePage() {
       style={[styles.container, { backgroundColor: colors.surface.background }]}>
       <HomeHeader
         username={user?.username}
-        onNotificationsPress={() => router.push('/notifications')}
+        onNotificationsPress={() => router.navigate('/notifications')}
         style={styles.header}
       />
 

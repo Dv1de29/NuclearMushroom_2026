@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/tabs';
-import { CalendarDays, Compass, House, type LucideIcon, Plus, User } from 'lucide-react-native';
+import { Bell, CalendarDays, House, type LucideIcon, Plus, User } from 'lucide-react-native';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +15,7 @@ import { ElevatedButton } from '@/ui-components';
 const TABS: { name: string; label: string; icon: LucideIcon }[] = [
   { name: 'index', label: 'Home', icon: House },
   { name: 'calendar', label: 'Calendar', icon: CalendarDays },
-  { name: 'explore', label: 'Explore', icon: Compass },
+  { name: 'notifications', label: 'Notifications', icon: Bell },
   { name: 'profile', label: 'Profile', icon: User },
 ];
 
