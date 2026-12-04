@@ -1,0 +1,16 @@
+{
+	# Local development: Caddy runs its own certificate authority
+	# instead of asking Let's Encrypt.
+	local_certs
+	# Don't try to install that authority into the container's trust store.
+	skip_install_trust
+	# Clients connecting by IP (Android emulator -> 10.0.2.2) send no
+	# hostname, so tell Caddy which certificate to hand them.
+	default_sni {$CADDY_DEFAULT_SNI:10.0.2.2}
+}
+
+# Every name/IP the app may use to reach this machine, from .env.
+# Plain HTTP on these addresses is redirected to HTTPS automatically.
+{$CADDY_SITES:localhost, 10.0.2.2} {
+	reverse_proxy backend:8000
+}

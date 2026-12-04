@@ -16,6 +16,11 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Where the SQLite file lives. In Docker this is /data, a named volume,
+# so the database survives rebuilds. Locally it defaults to backend/data/.
+DATA_DIR = Path(os.environ.get('DJANGO_DATA_DIR', BASE_DIR / 'data'))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -32,6 +37,10 @@ DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS', '*' if DEBUG else 'localhost'
 ).split(',')
+
+# Django sits behind Caddy, which terminates HTTPS and sets X-Forwarded-Proto.
+# Safe because the backend container is only reachable through Caddy.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Application definition
@@ -83,7 +92,17 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DATA_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            # WAL: readers don't block the writer (API requests + audit logging).
+            'init_command': 'PRAGMA journal_mode=WAL;',
+            # Take the write lock when a transaction starts, not halfway
+            # through, so concurrent writes wait instead of failing with
+            # "database is locked".
+            'transaction_mode': 'IMMEDIATE',
+            # Seconds a write waits for the lock before giving up.
+            'timeout': 20,
+        },
     }
 }
 
