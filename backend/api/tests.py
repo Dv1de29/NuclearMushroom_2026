@@ -173,12 +173,12 @@ class TeamEndpointTests(APITestCase):
 
         res = self.client.post(url, {'email': 'BEN@example.com'}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
-        res = self.client.post(url, {'username': 'cara'}, format='json')
+        res = self.client.post(url, {'username': 'cara', 'role': 'lead'}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
 
         members = res.json()['members']
         self.assertEqual([m['id'] for m in members], [self.ana.id, self.ben.id, self.cara.id])
-        self.assertEqual([m['role'] for m in members], ['owner', 'member', 'member'])
+        self.assertEqual([m['role'] for m in members], ['owner', 'member', 'lead'])
 
         # Ben now sees the team too.
         self.client.force_authenticate(self.ben)
@@ -186,7 +186,16 @@ class TeamEndpointTests(APITestCase):
 
         entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_MEMBER_ADDED).last()
         self.assertEqual(entry.actor, self.ana)
-        self.assertEqual(entry.details, {'team_id': team['id'], 'member_id': self.cara.id})
+        self.assertEqual(
+            entry.details, {'team_id': team['id'], 'member_id': self.cara.id, 'role': 'lead'}
+        )
+
+        # Owners can't be added this way.
+        self.client.force_authenticate(self.ana)
+        dan = User.objects.create_user(email='dan@example.com', username='dan', password='x')
+        res = self.client.post(url, {'username': 'dan', 'role': 'owner'}, format='json')
+        self.assertEqual(res.status_code, 400)
+        self.assertFalse(TeamMembership.objects.filter(user=dan).exists())
 
     def test_add_member_errors(self):
         team = self.create_team(self.ana)
@@ -283,7 +292,7 @@ class TaskReadEndpointTests(APITestCase):
         self.assertEqual(len(task['assignments']), 1)
         link = task['assignments'][0]
         self.assertEqual((link['assigned_by'], link['assignee'], link['parent']), (self.x.id, self.y.id, None))
-        self.assertEqual(link['state'], 'received')
+        self.assertEqual(link['state'], 'working')
 
         self.assertEqual(
             body['users'],
@@ -411,10 +420,27 @@ class TaskCreateEndpointTests(APITestCase):
         self.client.force_authenticate(self.y)
         self.assertEqual([t['id'] for t in self.client.get('/api/tasks/').json()['tasks']], [task.id])
 
-    def test_creates_task_without_assignees(self):
+    def test_creates_task_without_assignees_held_by_me(self):
         res = self.post(self.payload(assignees=[], keys=[self.key_for(self.x)]))
         self.assertEqual(res.status_code, 201, res.content)
-        self.assertEqual(res.json()['task']['assignments'], [])
+        [root] = res.json()['task']['assignments']
+        self.assertEqual(
+            (root['assigned_by'], root['assignee'], root['parent'], root['state']),
+            (None, self.x.id, None, 'working'),
+        )
+        # Holding it, I can delegate it to the team.
+        self.client.force_authenticate(self.x)
+        res = self.client.get('/api/users/canDelegate/', {'task_id': root['task']})
+        self.assertEqual([u['username'] for u in res.json()], ['y', 'z'])
+
+    def test_root_rows_only_at_the_top_of_the_chain(self):
+        task = Task.objects.create(
+            team=self.team, created_by=self.x, ciphertext='c', nonce='n',
+            start_date=date(2026, 12, 1), end_date=date(2026, 12, 1),
+        )
+        root = TaskAssignment.objects.create(task=task, assigned_by=None, assignee=self.x)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            TaskAssignment.objects.create(task=task, assigned_by=None, assignee=self.y, parent=root)
 
     def test_done_at_creation_records_completion(self):
         res = self.post(self.payload(status='done'))
@@ -591,10 +617,8 @@ class TaskUpdateEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('title', response.data['task'])
 
-    def test_starting_marks_my_link_working(self):
+    def test_starting_is_logged(self):
         self.patch({'status': 'in-progress'}, self.z)
-        self.z_link.refresh_from_db()
-        self.assertEqual(self.z_link.state, TaskAssignment.State.WORKING)
         self.assertTrue(
             TaskLog.objects.filter(
                 task=self.task, actor=self.z, event=TaskLog.Event.STARTED
@@ -629,3 +653,228 @@ class TaskUpdateEndpointTests(APITestCase):
         self.task.refresh_from_db()
         self.assertIsNone(self.task.completed_by)
         self.assertIsNone(self.task.completed_at)
+
+
+class DelegationFixture(APITestCase):
+    """
+    Group A: X, Z and O own it, L is a lead, T and W are members.
+    X created the task and gave it to Y, who handed it to Z (one delegation so far).
+    Z is working on it; T and W never had it.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.x, cls.y, cls.z, cls.t, cls.w, cls.o, cls.l, cls.outsider = (
+            User.objects.create_user(
+                email=f'{name}@example.com',
+                username=name,
+                password='unused-in-tests',
+                public_key=f'{name}-public-key',
+            )
+            for name in ('x', 'y', 'z', 't', 'w', 'o', 'l', 'outsider')
+        )
+        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        Role = TeamMembership.Role
+        for person, role in (
+            (cls.x, Role.OWNER), (cls.y, Role.MEMBER), (cls.z, Role.OWNER),
+            (cls.t, Role.MEMBER), (cls.w, Role.MEMBER), (cls.o, Role.OWNER), (cls.l, Role.LEAD),
+        ):
+            TeamMembership.objects.create(user=person, team=cls.team, role=role)
+        other = Team.objects.create(name='Other', created_by=cls.outsider)
+        TeamMembership.objects.create(user=cls.outsider, team=other)
+
+        cls.task = Task.objects.create(
+            team=cls.team, created_by=cls.x,
+            ciphertext=_b64(40, 0x01), nonce=_b64(24, 0x02),
+            start_date=date(2026, 12, 1), end_date=date(2026, 12, 5),
+            delegation_count=1,
+        )
+        cls.y_link = TaskAssignment.objects.create(
+            task=cls.task, assigned_by=cls.x, assignee=cls.y,
+            state=TaskAssignment.State.DELEGATED,
+        )
+        cls.z_link = TaskAssignment.objects.create(
+            task=cls.task, assigned_by=cls.y, assignee=cls.z, parent=cls.y_link
+        )
+        for reader in (cls.x, cls.y, cls.z):
+            TaskKey.objects.create(
+                task=cls.task, user=reader,
+                encrypted_key=_b64(48, 0x10), key_nonce=_b64(24, 0x11), wrapped_by=cls.x,
+            )
+
+    def set_role(self, user, role):
+        TeamMembership.objects.filter(user=user, team=self.team).update(role=role)
+
+
+class DelegateCandidatesEndpointTests(DelegationFixture):
+    """`GET /api/users/canDelegate/?task_id=<id>`: who a working holder can hand it to."""
+
+    def get(self, user, task_id=None):
+        self.client.force_authenticate(user)
+        return self.client.get(
+            '/api/users/canDelegate/', {'task_id': task_id or self.task.id}
+        )
+
+    def test_requires_authentication(self):
+        res = self.client.get('/api/users/canDelegate/', {'task_id': self.task.id})
+        self.assertEqual(res.status_code, 401)
+
+    def usernames(self, user):
+        res = self.get(user)
+        self.assertEqual(res.status_code, 200, res.content)
+        return [person['username'] for person in res.json()]
+
+    def test_lists_same_or_lower_ranked_team_members_who_never_had_it(self):
+        res = self.get(self.z)
+        self.assertEqual(res.status_code, 200, res.content)
+        # Not X and Y (had it), nor the outsider (other team).
+        self.assertEqual([p['username'] for p in res.json()], ['l', 'o', 't', 'w'])
+        self.assertEqual(
+            res.json()[2],
+            {'id': self.t.id, 'username': 't', 'image_url': '', 'public_key': 't-public-key'},
+        )
+
+    def test_owner_above_lead_above_member(self):
+        Role = TeamMembership.Role
+        self.set_role(self.z, Role.LEAD)
+        self.assertEqual(self.usernames(self.z), ['l', 't', 'w'])
+        self.set_role(self.z, Role.MEMBER)
+        self.assertEqual(self.usernames(self.z), ['t', 'w'])
+
+    def test_only_working_holders_can_delegate(self):
+        self.assertEqual(self.get(self.y).status_code, 403)  # delegated it already
+        self.assertEqual(self.get(self.x).status_code, 403)  # creator, not holding it
+        self.assertEqual(self.get(self.outsider).status_code, 404)  # can't read it
+
+    def test_none_after_three_delegations(self):
+        Task.objects.filter(pk=self.task.pk).update(delegation_count=Task.MAX_DELEGATIONS)
+        res = self.get(self.z)
+        self.assertEqual(res.status_code, 403)
+        self.assertIn('3 times', res.json()['detail'])
+
+    def test_bad_task_id(self):
+        self.client.force_authenticate(self.z)
+        self.assertEqual(self.client.get('/api/users/canDelegate/').status_code, 400)
+        self.assertEqual(self.get(self.z, task_id='abc').status_code, 400)
+        self.assertEqual(self.get(self.z, task_id=999999).status_code, 404)
+
+
+class TaskDelegateEndpointTests(DelegationFixture):
+    """`POST /api/task/delegate/`: Z hands their place to people below them."""
+
+    def key_for(self, user, fill=0x20):
+        return {'user': user.id, 'encrypted_key': _b64(48, fill), 'key_nonce': _b64(24, fill)}
+
+    def delegate(self, user_ids, keys=None, user=None):
+        self.client.force_authenticate(user or self.z)
+        if keys is None:
+            keys = [self.key_for(User.objects.get(pk=uid), 0x20 + i) for i, uid in enumerate(user_ids)]
+        return self.client.post(
+            '/api/task/delegate/',
+            {'task_id': self.task.id, 'user_ids': user_ids, 'keys': keys},
+            format='json',
+        )
+
+    def test_requires_authentication(self):
+        self.assertEqual(self.client.post('/api/task/delegate/', {}).status_code, 401)
+
+    def test_branching_delegation(self):
+        res = self.delegate([self.t.id, self.w.id])
+        self.assertEqual(res.status_code, 200, res.content)
+
+        self.task.refresh_from_db()
+        self.z_link.refresh_from_db()
+        self.assertEqual(self.task.delegation_count, 2)  # several people = one delegation
+        self.assertEqual(self.z_link.state, TaskAssignment.State.DELEGATED)
+
+        new_links = list(self.task.assignments.filter(parent=self.z_link).order_by('id'))
+        self.assertEqual(
+            [(l.assigned_by_id, l.assignee_id, l.state) for l in new_links],
+            [(self.z.id, self.t.id, 'working'), (self.z.id, self.w.id, 'working')],
+        )
+        new_keys = TaskKey.objects.filter(task=self.task, user__in=[self.t, self.w])
+        self.assertEqual(
+            sorted((k.user_id, k.wrapped_by_id) for k in new_keys),
+            sorted([(self.t.id, self.z.id), (self.w.id, self.z.id)]),
+        )
+        self.assertEqual(
+            sorted(
+                TaskLog.objects.filter(task=self.task, event=TaskLog.Event.DELEGATED)
+                .values_list('actor', 'target_user')
+            ),
+            sorted([(self.z.id, self.t.id), (self.z.id, self.w.id)]),
+        )
+        self.assertEqual(
+            sorted(Notification.objects.filter(task=self.task).values_list('user', 'type')),
+            sorted([(self.t.id, 'assigned'), (self.w.id, 'assigned')]),
+        )
+        audit = AuditLog.objects.get(action=AuditLog.Action.TASK_DELEGATED)
+        self.assertEqual(audit.actor, self.z)
+        self.assertEqual(audit.details, {'task_id': self.task.id, 'assignee_ids': [self.t.id, self.w.id]})
+
+        # Z still reads it and sees the chain; T can read it now and can't delegate it back.
+        self.assertEqual(len(res.json()['task']['assignments']), 4)
+        self.client.force_authenticate(self.t)
+        self.assertEqual(self.client.get(f'/api/tasks/{self.task.id}/').status_code, 200)
+        self.assertEqual(self.delegate([self.z.id], user=self.t).status_code, 400)
+
+    def test_only_working_holders_can_delegate(self):
+        self.assertEqual(self.delegate([self.t.id], user=self.y).status_code, 403)
+        self.assertEqual(self.delegate([self.t.id], user=self.x).status_code, 403)
+        self.assertEqual(self.delegate([self.t.id], user=self.outsider).status_code, 404)
+
+    def test_only_people_from_the_candidate_list(self):
+        for user in (self.x, self.y, self.outsider):  # had it, had it, other team
+            self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
+        self.set_role(self.z, TeamMembership.Role.MEMBER)
+        for user in (self.o, self.l):  # ranked above a member
+            self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
+        self.assertEqual(TaskAssignment.objects.filter(task=self.task).count(), 2)
+
+    def test_same_rank_is_allowed(self):
+        res = self.delegate([self.o.id])
+        self.assertEqual(res.status_code, 200, res.content)
+
+    def test_creator_holding_it_delegates_from_the_root(self):
+        task = Task.objects.create(
+            team=self.team, created_by=self.x, ciphertext=_b64(40, 1), nonce=_b64(24, 2),
+            start_date=date(2026, 12, 1), end_date=date(2026, 12, 1),
+        )
+        root = TaskAssignment.objects.create(task=task, assigned_by=None, assignee=self.x)
+        TaskKey.objects.create(
+            task=task, user=self.x,
+            encrypted_key=_b64(48, 3), key_nonce=_b64(24, 4), wrapped_by=self.x,
+        )
+        self.client.force_authenticate(self.x)
+        res = self.client.post(
+            '/api/task/delegate/',
+            {'task_id': task.id, 'user_ids': [self.t.id], 'keys': [self.key_for(self.t)]},
+            format='json',
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        root.refresh_from_db()
+        self.assertEqual(root.state, TaskAssignment.State.DELEGATED)
+        link = TaskAssignment.objects.get(task=task, assignee=self.t)
+        self.assertEqual((link.assigned_by, link.parent), (self.x, root))
+
+    def test_validation(self):
+        self.assertEqual(self.delegate([]).status_code, 400)
+        self.assertEqual(
+            self.delegate([self.t.id, self.t.id], [self.key_for(self.t)]).status_code, 400
+        )
+        self.assertEqual(self.delegate([self.t.id], [self.key_for(self.w)]).status_code, 400)
+        self.assertEqual(self.delegate([self.t.id], []).status_code, 400)
+        bad_key = {'user': self.t.id, 'encrypted_key': 'short', 'key_nonce': _b64(24, 1)}
+        self.assertEqual(self.delegate([self.t.id], [bad_key]).status_code, 400)
+
+    def test_at_most_three_delegations(self):
+        Task.objects.filter(pk=self.task.pk).update(delegation_count=Task.MAX_DELEGATIONS)
+        self.assertEqual(self.delegate([self.t.id]).status_code, 403)
+
+    def test_group_slot_passes_to_one_person(self):
+        TaskAssignment.objects.filter(pk=self.z_link.pk).update(via_team=self.team)
+        self.assertEqual(self.delegate([self.t.id, self.w.id]).status_code, 400)
+        res = self.delegate([self.t.id])
+        self.assertEqual(res.status_code, 200, res.content)
+        link = TaskAssignment.objects.get(task=self.task, assignee=self.t)
+        self.assertEqual(link.via_team, self.team)

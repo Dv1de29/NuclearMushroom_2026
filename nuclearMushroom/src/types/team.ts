@@ -1,4 +1,5 @@
-export type TeamRole = 'owner' | 'member';
+/** Ranked owner > lead > member; you can delegate to your rank or below. */
+export type TeamRole = 'owner' | 'lead' | 'member';
 
 export interface TeamMember {
   /** User id (Django primary key). */
@@ -24,4 +25,7 @@ export interface Team {
 }
 
 /** Who to add to a team: by email or by username. */
-export type TeamMemberLookup = { email: string } | { username: string };
+/** Who to add to a team, and as what (default member; owners can't be added this way). */
+export type TeamMemberLookup = ({ email: string } | { username: string }) & {
+  role?: Exclude<TeamRole, 'owner'>;
+};

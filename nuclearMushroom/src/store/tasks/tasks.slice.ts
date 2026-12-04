@@ -9,7 +9,7 @@ import {
 import type { RootState } from '@/store';
 import type { Task, TaskChanges } from '@/types/task';
 
-import { createTask, fetchTask, fetchTasks, updateTask } from './tasks.thunks';
+import { createTask, delegateTask, fetchTask, fetchTasks, updateTask } from './tasks.thunks';
 
 /**
  * Every task, stored once by id (`ids` + `entities`), so a task changed in one
@@ -69,6 +69,9 @@ const tasksSlice = createSlice({
         state.error = action.error.message ?? 'Could not load tasks';
       })
       .addCase(fetchTask.fulfilled, (state, action) => {
+        tasksAdapter.upsertOne(state, action.payload);
+      })
+      .addCase(delegateTask.fulfilled, (state, action) => {
         tasksAdapter.upsertOne(state, action.payload);
       })
       .addCase(createTask.fulfilled, (state, action) => {

@@ -4,6 +4,7 @@ import {
   decryptTaskContent,
   encryptTaskContent,
   generateTaskKey,
+  rewrapTaskKeyForRecipients,
   type RecipientPublicKey,
   type TaskPlaintextContent,
   unwrapTaskKey,
@@ -17,13 +18,10 @@ import type {
   EncryptedTaskApiResponse,
   TaskDetailApiResponse,
   TaskListApiResponse,
-  TaskPersonApiResponse,
   TaskUserApiResponse,
   UpdateTaskApiRequest,
 } from './api.types';
 import { getRequest, patchRequest, postRequest } from './client';
-import { delegateMockTask } from './mocks/tasks.mock';
-import { withMock } from './mocks/with-mock';
 
 /**
  * Fetches every task the signed-in user holds a key for and decrypts their title and
@@ -125,17 +123,36 @@ function fromEncryptedTask(
 }
 
 /**
- * Hands the current user's place on a task to other people: the server adds them as
- * participants and removes the current user. Refetch the task afterwards.
+ * Hands the current user's place on a task to other people and resolves to the task
+ * as it is now (they're participants, the user isn't).
  *
- * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
+ * End-to-end: the user's locked copy of the task key is fetched and unlocked on the
+ * phone, locked again for each recipient with their public key, and wiped. Only those
+ * locked copies are sent. `recipients` must come from `getDelegateCandidates`.
  */
-export const delegateTask = (taskId: number, userIds: number[]): Promise<void> => {
-  const request: DelegateTaskApiRequest = { task_id: taskId, user_ids: userIds };
-  return withMock(
-    () => delegateMockTask(request),
-    () => postRequest<void, DelegateTaskApiRequest>('/task/delegate/', request),
+export const delegateTask = async (
+  taskId: number,
+  recipients: RecipientPublicKey[],
+): Promise<Task> => {
+  const privateKey = await secureSessionStorage.getPrivateKey();
+  if (!privateKey) throw new Error('Missing local private key in secure storage.');
+
+  const { task: current } = await getRequest<TaskDetailApiResponse>(`/tasks/${taskId}/`);
+  const myKey = current.task_key;
+  if (!myKey?.wrapped_by_public_key) throw new Error('No key for this task on this account.');
+  const keys = await rewrapTaskKeyForRecipients(
+    myKey,
+    myKey.wrapped_by_public_key,
+    privateKey,
+    recipients,
   );
+
+  const { task, users } = await postRequest<TaskDetailApiResponse, DelegateTaskApiRequest>(
+    '/task/delegate/',
+    { task_id: taskId, user_ids: recipients.map((r) => r.userId), keys },
+  );
+  const [decrypted] = await decryptTasks([task], users);
+  return decrypted;
 };
 
 /**
@@ -248,10 +265,3 @@ async function encryptContentChange(
     wipeKeyMaterial(taskKey);
   }
 }
-
-/** Converts the backend's person (owner, participant, user) to the app's `TaskPerson`. */
-export const toTaskPerson = (person: TaskPersonApiResponse): TaskPerson => ({
-  id: person.id,
-  username: person.username,
-  imageUrl: person.image_url ?? undefined,
-});

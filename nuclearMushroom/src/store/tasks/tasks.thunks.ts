@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
+import { apiErrorMessage } from '@/services/api/api-error';
 import {
   createTask as postTask,
   delegateTask as postDelegateTask,
@@ -8,7 +9,7 @@ import {
   updateTask as patchTask,
 } from '@/services/api/tasks.api';
 import type { RootState } from '@/store';
-import type { NewTask, TaskChanges } from '@/types/task';
+import type { NewTask, Task, TaskChanges, TaskPerson } from '@/types/task';
 
 /** Loads every task from the API into the `tasks` slice, replacing what was there. */
 export const fetchTasks = createAsyncThunk('tasks/fetchTasks', () => getTasks());
@@ -54,15 +55,24 @@ export const createTask = createAsyncThunk<
 export const fetchTask = createAsyncThunk('tasks/fetchTask', (taskId: number) => getTask(taskId));
 
 /**
- * Hands the current user's place on a task to `userIds`, then reloads the task, which
- * now has them as participants instead of the current user.
- * Unwrap it to wait for the result: `await dispatch(delegateTask(...)).unwrap()`.
+ * Hands the current user's place on a task to `people` (from the delegate list, so they
+ * carry public keys) and puts the updated task in the `tasks` slice.
+ * Unwrap it to wait: `await dispatch(delegateTask(...)).unwrap()`; on failure it throws a
+ * message to show (the server's reason when it gives one).
  */
-export const delegateTask = createAsyncThunk(
-  'tasks/delegateTask',
-  async ({ taskId, userIds }: { taskId: number; userIds: number[] }, { dispatch }) => {
-    await postDelegateTask(taskId, userIds);
-    // The delegation went through even if this reload fails; the next fetch catches up.
-    await dispatch(fetchTask(taskId));
-  },
-);
+export const delegateTask = createAsyncThunk<
+  Task,
+  { taskId: number; people: TaskPerson[] },
+  { rejectValue: string }
+>('tasks/delegateTask', async ({ taskId, people }, { rejectWithValue }) => {
+  try {
+    const recipients = people.map((person) => {
+      if (!person.publicKey) throw new Error(`${person.username} has no public key yet.`);
+      return { userId: person.id, publicKey: person.publicKey };
+    });
+    return await postDelegateTask(taskId, recipients);
+  } catch (error) {
+    if (__DEV__) console.warn('[tasks] delegateTask failed:', error);
+    return rejectWithValue(apiErrorMessage(error, 'Could not delegate the task. Try again.'));
+  }
+});

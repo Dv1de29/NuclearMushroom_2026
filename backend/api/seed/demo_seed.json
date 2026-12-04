@@ -665,7 +665,7 @@
           "assignee": "erin",
           "parent": null,
           "via_team": null,
-          "state": "received"
+          "state": "working"
         }
       ],
       "logs": [
@@ -710,7 +710,15 @@
           "key_nonce": "VbqnOZ0ugh+ezl3oJRhPUb1Gtc102LfL"
         }
       ],
-      "assignments": [],
+      "assignments": [
+        {
+          "assigned_by": null,
+          "assignee": "carol",
+          "parent": null,
+          "via_team": null,
+          "state": "working"
+        }
+      ],
       "logs": [
         {
           "actor": "carol",

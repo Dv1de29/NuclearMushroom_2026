@@ -49,7 +49,20 @@ class TeamMembership(models.Model):
 
     class Role(models.TextChoices):
         OWNER = 'owner', 'Owner'
+        LEAD = 'lead', 'Lead'
         MEMBER = 'member', 'Member'
+
+    # Higher outranks lower. You can delegate to someone of your rank or below.
+    ROLE_RANK = {Role.OWNER: 3, Role.LEAD: 2, Role.MEMBER: 1}
+
+    @classmethod
+    def roles_up_to(cls, user, team_id: int) -> list[str]:
+        """The roles ranked at or below the user's in this team (none if they aren't in it)."""
+        role = (
+            cls.objects.filter(user=user, team_id=team_id).values_list('role', flat=True).first()
+        )
+        rank = cls.ROLE_RANK.get(role, 0)
+        return [r for r, r_rank in cls.ROLE_RANK.items() if r_rank <= rank]
 
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name='team_memberships'
@@ -152,6 +165,13 @@ class TaskAssignment(models.Model):
     One person holding a task. Every delegation adds rows, linked by
     `parent`, which together form the chain drawn above the task card.
 
+    States: `working` while you hold it (from the moment you get it), `delegated`
+    once you've handed it on. Only someone `working` on it can delegate it.
+
+    The root of a chain: a task created without assignees is held by its creator, as a
+    row with no `assigned_by` and no `parent`. A task created with assignees starts
+    with one row per assignee instead.
+
     Rules (enforced in the delegate endpoint, inside one transaction):
     - Delegating hands off your place: your row becomes `delegated` and the
       new row's `parent` is yours.
@@ -163,13 +183,13 @@ class TaskAssignment(models.Model):
     """
 
     class State(models.TextChoices):
-        RECEIVED = 'received', 'Received'
         WORKING = 'working', 'Working'
         DELEGATED = 'delegated', 'Delegated'
 
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
+    # Empty only on the creator's own root row (see above).
     assigned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name='assignments_given'
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name='assignments_given'
     )
     assignee = models.ForeignKey(
         User, on_delete=models.PROTECT, related_name='assignments_received'
@@ -190,7 +210,7 @@ class TaskAssignment(models.Model):
         related_name='children',
         help_text='The assignment this one was delegated from.',
     )
-    state = models.CharField(max_length=10, choices=State.choices, default=State.RECEIVED)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.WORKING)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -202,6 +222,10 @@ class TaskAssignment(models.Model):
             ),
             models.CheckConstraint(
                 condition=~Q(assignee=F('assigned_by')), name='no_self_assignment'
+            ),
+            models.CheckConstraint(
+                condition=Q(assigned_by__isnull=False) | Q(parent__isnull=True),
+                name='only_root_rows_have_no_assigner',
             ),
         ]
 

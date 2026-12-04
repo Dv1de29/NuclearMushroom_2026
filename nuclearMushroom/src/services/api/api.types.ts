@@ -22,29 +22,6 @@ export interface UserApiResponse {
   team: number | null;
 }
 
-/** Someone on a task, inside `TaskApiResponse`. */
-export interface TaskPersonApiResponse {
-  id: number;
-  username: string;
-  image_url: string | null;
-}
-
-/** One task, in `GET /tasks/`. */
-export interface TaskApiResponse {
-  id: number;
-  title: string;
-  description: string;
-  priority: 'high' | 'medium' | 'low';
-  status: 'todo' | 'in-progress' | 'in-review' | 'done';
-  team_name: string;
-  owner: TaskPersonApiResponse;
-  participants: TaskPersonApiResponse[];
-  /** First and last day, ISO dates like `2026-08-25`, both included. Equal for a one-day task. */
-  start_date: string;
-  end_date: string;
-}
-
-/** `PATCH /tasks/<id>/` body: only the fields being changed. */
 /**
  * `PATCH /tasks/<id>/`: only what changes, at least one field. A new title or
  * description is sent only encrypted, as a fresh `ciphertext` + `nonce` pair.
@@ -54,8 +31,8 @@ export interface UpdateTaskApiRequest {
   nonce?: string;
   start_date?: string;
   end_date?: string;
-  priority?: TaskApiResponse['priority'];
-  status?: TaskApiResponse['status'];
+  priority?: EncryptedTaskApiResponse['priority'];
+  status?: EncryptedTaskApiResponse['status'];
 }
 
 /**
@@ -74,10 +51,14 @@ export interface CreateTaskApiRequest {
   keys: TaskKeyWritePayload[];
 }
 
-/** `POST /task/delegate/` body: hand the current user's place on a task to these people. */
+/**
+ * `POST /task/delegate/` body: hand the current user's place on a task to these people.
+ * `keys` holds the task key locked by the current user for each of them.
+ */
 export interface DelegateTaskApiRequest {
   task_id: number;
   user_ids: number[];
+  keys: TaskKeyWritePayload[];
 }
 
 /** User summary returned by `POST /auth/register` and `POST /auth/login`. */
@@ -145,10 +126,11 @@ export interface UserPublicKeyApiResponse {
 }
 
 /** Team membership role matching `backend/api/models.py` (`TeamMembership.Role`). */
-export type TeamRoleApi = 'owner' | 'member';
+export type TeamRoleApi = 'owner' | 'lead' | 'member';
 
 /** Task assignment state matching `backend/api/models.py` (`TaskAssignment.State`). */
-export type TaskAssignmentStateApi = 'received' | 'working' | 'delegated';
+/** `working` while someone holds the task, `delegated` once they've handed it on. */
+export type TaskAssignmentStateApi = 'working' | 'delegated';
 
 /** Notification type matching `backend/api/models.py` (`Notification.Type`). */
 export type NotificationTypeApi = 'assigned' | 'review-requested' | 'completed';
@@ -201,7 +183,8 @@ export interface TaskKeyApiResponse {
 export interface TaskAssignmentApiResponse {
   id: number;
   task: number;
-  assigned_by: number;
+  /** `null` on the root: a creator holding a task they kept for themselves. */
+  assigned_by: number | null;
   assignee: number;
   via_team: number | null;
   parent: number | null;

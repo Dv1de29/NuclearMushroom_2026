@@ -53,10 +53,14 @@ class TeamCreateSerializer(serializers.Serializer):
 
 
 class TeamMemberAddSerializer(serializers.Serializer):
-    """Who to add: exactly one of `email` or `username`."""
+    """Who to add: exactly one of `email` or `username`, and their `role` (default member)."""
 
     email = serializers.EmailField(required=False)
     username = serializers.CharField(required=False, max_length=150)
+    role = serializers.ChoiceField(
+        choices=[TeamMembership.Role.LEAD, TeamMembership.Role.MEMBER],
+        default=TeamMembership.Role.MEMBER,
+    )
 
     def validate(self, attrs):
         email = attrs.get('email')
@@ -83,10 +87,10 @@ class TaskUserSerializer(serializers.ModelSerializer):
 
 
 class TaskAssignmentSerializer(serializers.ModelSerializer):
-    """One link of the delegation chain."""
+    """One link of the delegation chain. `assigned_by` is null on the creator's own root."""
 
     task = serializers.IntegerField(source='task_id')
-    assigned_by = serializers.IntegerField(source='assigned_by_id')
+    assigned_by = serializers.IntegerField(source='assigned_by_id', allow_null=True)
     assignee = serializers.IntegerField(source='assignee_id')
     via_team = serializers.IntegerField(source='via_team_id', allow_null=True)
     parent = serializers.IntegerField(source='parent_id', allow_null=True)
@@ -138,7 +142,7 @@ class EncryptedTaskSerializer(serializers.ModelSerializer):
 
 
 class TaskKeyWriteSerializer(serializers.Serializer):
-    """The task key, locked by the creator for one reader (`crypto_box`)."""
+    """The task key, locked for one reader (`crypto_box`) by whoever sends it."""
 
     user = serializers.IntegerField()
     encrypted_key = serializers.CharField(trim_whitespace=False)
@@ -247,4 +251,29 @@ class TaskUpdateSerializer(serializers.Serializer):
         end = attrs.get('end_date', task.end_date)
         if end < start:
             raise serializers.ValidationError({'end_date': "Can't be before start_date."})
+        return attrs
+
+
+class TaskDelegateSerializer(serializers.Serializer):
+    """
+    `POST /task/delegate/`: hand my place on a task to one or more people.
+    `keys` holds the task key locked by me for each of them, exactly one each.
+    Who may be picked is checked by the view (see `DelegateCandidatesView`).
+    """
+
+    task_id = serializers.IntegerField()
+    user_ids = serializers.ListField(
+        child=serializers.IntegerField(), min_length=1, max_length=50
+    )
+    keys = TaskKeyWriteSerializer(many=True)
+
+    def validate(self, attrs):
+        user_ids = attrs['user_ids']
+        if len(set(user_ids)) != len(user_ids):
+            raise serializers.ValidationError({'user_ids': 'Each person can be listed once.'})
+        key_users = [key['user'] for key in attrs['keys']]
+        if len(set(key_users)) != len(key_users) or set(key_users) != set(user_ids):
+            raise serializers.ValidationError(
+                {'keys': 'Send exactly one key for each person you delegate to.'}
+            )
         return attrs

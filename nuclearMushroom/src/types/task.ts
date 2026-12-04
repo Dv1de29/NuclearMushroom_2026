@@ -28,6 +28,8 @@ export interface TaskPerson {
   username: string;
   /** Profile photo. Without one, their initials are shown. */
   imageUrl?: string;
+  /** Set on delegate candidates: the task key is locked for them with it. */
+  publicKey?: string;
 }
 
 export interface Task {
@@ -38,8 +40,7 @@ export interface Task {
   description: string;
   priority: TaskPriority;
   status: TaskStatus;
-  /** Set for tasks from the backend; mock tasks only have a name. */
-  teamId?: number;
+  teamId: number;
   teamName: string;
   /** Who created the task. */
   owner: TaskPerson;

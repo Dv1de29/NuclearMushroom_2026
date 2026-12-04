@@ -25,10 +25,3 @@ export const API_URL = resolveApiUrl();
 
 /** Give up on a request after this long (ms). */
 export const API_TIMEOUT = 15_000;
-
-/**
- * Serve mock responses instead of calling the backend, for endpoints that have
- * a mock (see `mocks/`). Auth endpoints ALWAYS call the real backend.
- * Set `EXPO_PUBLIC_USE_API_MOCKS=false` in `.env` to hit the real API for everything.
- */
-export const USE_API_MOCKS = __DEV__ && process.env.EXPO_PUBLIC_USE_API_MOCKS !== 'false';

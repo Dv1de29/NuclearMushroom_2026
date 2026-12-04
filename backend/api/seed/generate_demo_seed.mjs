@@ -174,7 +174,7 @@ function buildTask(spec) {
     if (to in holder || to === spec.by) throw new Error(`${spec.title}: ${to} already had this task`);
     if (!teamMembers[spec.team].includes(to)) throw new Error(`${spec.title}: ${to} is not in ${spec.team}`);
     holder[to] = assignments.length;
-    assignments.push({ assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'received' });
+    assignments.push({ assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'working' });
     giveKey(from, to);
     logs.push({ actor: from, event, target_user: to, details: viaTeam ? { via_team: viaTeam } : {} });
     notifications.push({ user: to, type: 'assigned', actor: from });
@@ -183,6 +183,11 @@ function buildTask(spec) {
   giveKey(spec.by, spec.by);
   logs.push({ actor: spec.by, event: 'created', target_user: null, details: {} });
   for (const to of spec.assign ?? []) addAssignment(spec.by, to, null, null, 'assigned');
+  if (!spec.assign?.length) {
+    // Kept for themselves: the creator holds it (a root row with no assigner).
+    holder[spec.by] = assignments.length;
+    assignments.push({ assigned_by: null, assignee: spec.by, parent: null, via_team: null, state: 'working' });
+  }
 
   for (const step of spec.delegate ?? []) {
     const parent = holder[step.from];
@@ -211,6 +216,7 @@ function buildTask(spec) {
     logs.push({ actor: spec.done_by, event: 'completed', target_user: null, details: {} });
     // Everyone involved hears about it, except the person who finished it.
     const involved = new Set([spec.by, ...assignments.flatMap((a) => [a.assigned_by, a.assignee])]);
+    involved.delete(null);
     involved.delete(spec.done_by);
     for (const user of involved) notifications.push({ user, type: 'completed', actor: spec.done_by });
   }
