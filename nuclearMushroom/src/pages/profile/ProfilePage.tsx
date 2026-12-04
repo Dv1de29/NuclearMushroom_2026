@@ -1,12 +1,10 @@
-import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import { useAppDispatch, useAppSelector } from '@/store';
+import { useAppSelector } from '@/store';
 import { selectCurrentUser } from '@/store/user/user.slice';
-import { fetchUser } from '@/store/user/user.thunks';
 
 import { ProfileHeader } from './components/profile-header/ProfileHeader';
 
@@ -14,12 +12,6 @@ import { ProfileHeader } from './components/profile-header/ProfileHeader';
 export default function ProfilePage() {
   const colors = useColors();
   const user = useAppSelector(selectCurrentUser);
-  const dispatch = useAppDispatch();
-
-  // Refresh the user each time the page mounts; the saved copy shows meanwhile.
-  useEffect(() => {
-    dispatch(fetchUser());
-  }, [dispatch]);
 
   return (
     <SafeAreaView
@@ -34,7 +26,7 @@ export default function ProfilePage() {
         {user ? (
           <ProfileHeader username={user.username} role={user.role} imageUrl={user.imageUrl} />
         ) : (
-          // Before the first fetch finishes (or if it fails with nothing saved).
+          // Loading the user at startup failed and nothing was saved before.
           <ProfileHeader username="Not signed in" role="" />
         )}
       </ScrollView>

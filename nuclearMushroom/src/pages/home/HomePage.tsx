@@ -1,97 +1,58 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useColors } from '@/hooks/use-colors';
+import { MOCK_ONGOING_TASKS, MOCK_UPCOMING_TASKS } from '@/mocks/tasks.mock';
+import { useAppSelector } from '@/store';
+import { selectCurrentUser } from '@/store/user/user.slice';
+import type { Task } from '@/types/task';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { HomeHeader } from './components/home-header/HomeHeader';
+import { TaskList } from './components/task-list/TaskList';
 
+/** Home: greeting and notifications at the top, then the task lists. */
 export default function HomePage() {
+  const colors = useColors();
+  const user = useAppSelector(selectCurrentUser);
+
+  const openTask = (task: Task) =>
+    router.push({ pathname: '/task/[taskId]', params: { taskId: task.id } });
+
   return (
-    <ThemedView style={styles.container}>
-      {/* No bottom edge: the navbar below already covers the bottom safe area. */}
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    // No bottom edge: the navbar below already covers the bottom safe area.
+    <SafeAreaView
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.surface.background }]}>
+      <HomeHeader
+        username={user?.username}
+        onNotificationsPress={() => router.push('/notifications')}
+        style={styles.header}
+      />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/pages/home/HomePage.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-      </SafeAreaView>
-    </ThemedView>
+      <ScrollView contentContainerStyle={styles.content}>
+        <TaskList title="Ongoing" tasks={MOCK_ONGOING_TASKS} onTaskPress={openTask} />
+        <TaskList title="Upcoming" tasks={MOCK_UPCOMING_TASKS} onTaskPress={openTask} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
-  safeArea: {
-    flex: 1,
+  header: {
     paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: Spacing.three,
+  },
+  content: {
+    width: '100%',
     maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.five,
+    gap: Spacing.five,
   },
 });

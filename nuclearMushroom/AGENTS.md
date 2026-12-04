@@ -26,6 +26,17 @@ Run lint and typecheck before declaring any task done.
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Every file in `src/app/` is a route, and `_layout.tsx` files define navigators.
+- **Where a route file sits decides how its page shows.** Folders in parentheses are groups: they don't appear in the URL (`src/app/(tabs)/profile.tsx` is `/profile`).
+
+  ```
+  src/app/
+  ├── _layout.tsx        # root Stack: providers, startup loader, the groups below
+  ├── (tabs)/            # WITH the navbar. Also add an entry to TABS in src/components/app-tabs.tsx
+  ├── (modals)/          # slides up as a modal over the app, no navbar
+  └── <page>.tsx         # full-screen page pushed over the tabs, no navbar
+  ```
+
+  Open modals and full-screen pages with `router.push('/path')` or `<Link href="/path">`; close them with `router.back()` (or swipe down / the Android back button). Same idea as Dilemmo, which keeps its tabs in `(app)/` and puts screens without the navbar outside it.
 - **Route files stay thin.** A route file only creates the route: it reads URL params with `useLocalSearchParams`, adds route-level wrappers if needed, and renders a page. Same pattern as the Dilemmo app in smartheads/mobile-apps (`app/` → `page-components/`).
 - **Page folders.** Each page has its own folder in `src/pages/`:
 

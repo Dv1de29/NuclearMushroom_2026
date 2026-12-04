@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
@@ -6,8 +6,9 @@ import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import LoadingPage from '@/pages/loading/LoadingPage';
 import { persistor, store } from '@/store';
 import { semanticColors } from '@/theme/colors';
 
@@ -15,6 +16,7 @@ SplashScreen.preventAutoHideAsync();
 
 function ThemedApp() {
   const colorMode = useColorScheme();
+  const { isReady } = useAppBootstrap();
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.
@@ -30,8 +32,18 @@ function ThemedApp() {
     <ThemeProvider value={navigationTheme}>
       {/* Inverted: light glyphs on a dark app, dark glyphs on a light one. */}
       <StatusBar style={colorMode === 'dark' ? 'light' : 'dark'} />
+      {/* Root stack. Where a route file sits decides how it shows:
+          (tabs)/  → with the navbar
+          (modals)/ → slides up as a modal, no navbar
+          app root  → full-screen page pushed over the tabs, no navbar */}
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+      </Stack>
+      {/* Covers the app while it gets ready underneath. */}
+      {!isReady && <LoadingPage />}
+      {/* Last, so the launch animation plays on top of everything. */}
       <AnimatedSplashOverlay />
-      <AppTabs />
     </ThemeProvider>
   );
 }
