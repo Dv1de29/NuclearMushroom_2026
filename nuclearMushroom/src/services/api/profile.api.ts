@@ -13,6 +13,9 @@ export const toUser = (response: UserApiResponse): User => ({
   email: response.email,
   publicKey: response.public_key,
   role: response.role,
+  rank: response.rank,
+  mustChangePassword: response.must_change_password,
   imageUrl: response.image_url,
-  teamId: response.team,
+  team: response.team,
+  teamId: response.team?.id ?? response.team_id ?? null,
 });

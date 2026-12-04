@@ -166,6 +166,7 @@ REST_FRAMEWORK = {
         'auth_register': '10/min',
         'auth_login': '10/min',
         'auth_refresh': '20/min',
+        'auth_password': '10/min',
     },
     'EXCEPTION_HANDLER': 'accounts.exceptions.audit_exception_handler',
 }

@@ -34,7 +34,7 @@ export interface ApiClientOptions {
   onSessionExpired?: () => void;
 }
 
-const PUBLIC_AUTH_PATHS = new Set(['/auth/login', '/auth/register', '/auth/refresh']);
+const PUBLIC_AUTH_PATHS = new Set(['/auth/login', '/auth/refresh']);
 
 function isPublicAuthPath(url: string | undefined): boolean {
   if (!url) return false;

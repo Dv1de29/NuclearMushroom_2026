@@ -16,6 +16,6 @@ export const getDelegateCandidates = async (taskId: number): Promise<TaskPerson[
     id: person.id,
     username: person.username,
     imageUrl: person.image_url || undefined,
-    publicKey: person.public_key,
+    publicKey: person.public_key ?? undefined,
   }));
 };

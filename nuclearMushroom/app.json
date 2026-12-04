@@ -44,7 +44,14 @@
         {
           "certPath": "./certs/caddy-root.crt"
         }
-      ]
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "./plugins/withWindowsShortCxxPath"
     ],
     "experiments": {
       "typedRoutes": true,

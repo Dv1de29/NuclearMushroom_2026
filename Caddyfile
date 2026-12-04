@@ -12,5 +12,17 @@
 # Every name/IP the app may use to reach this machine, from .env.
 # Plain HTTP on these addresses is redirected to HTTPS automatically.
 {$CADDY_SITES:localhost, 10.0.2.2} {
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
 	reverse_proxy backend:8000
 }

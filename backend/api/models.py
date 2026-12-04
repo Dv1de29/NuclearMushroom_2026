@@ -79,6 +79,7 @@ class TeamMembership(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=['user'], name='unique_user_single_team'),
             models.UniqueConstraint(fields=['user', 'team'], name='unique_team_member'),
             models.CheckConstraint(
                 condition=Q(role__gte=1) & Q(role__lte=6), name='team_role_1_to_6'
@@ -314,6 +315,7 @@ class TaskLog(models.Model):
         UPDATED = 'updated', 'Updated'
         ASSIGNED = 'assigned', 'Assigned'
         DELEGATED = 'delegated', 'Delegated'
+        STARTED = 'started', 'Started'
         REVIEW_REQUESTED = 'review-requested', 'Review requested'
         COMPLETED = 'completed', 'Completed'
 

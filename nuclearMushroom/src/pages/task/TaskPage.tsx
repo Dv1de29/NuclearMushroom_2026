@@ -1,20 +1,24 @@
 import {
   CalendarCheck,
   CalendarDays,
+  ChevronDown,
   CircleDot,
   Shapes,
   UserRound,
   Users,
+  Workflow,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
@@ -34,18 +38,23 @@ import {
 import { formatDate } from '@/utils/date';
 
 import { DelegateDrawer } from './components/delegate-drawer/DelegateDrawer';
+import { HistoryPanel } from './components/history-panel/HistoryPanel';
 
 interface TaskPageProps {
   taskId: number;
 }
 
-/** One task's details, shown as a modal (no navbar): title, properties, then the description. */
+/**
+ * One task's details, shown as a modal (no navbar): title, properties (the last one opens
+ * the history chain below them), then the description.
+ */
 export default function TaskPage({ taskId }: TaskPageProps) {
   const colors = useColors();
   const dispatch = useAppDispatch();
   const task = useAppSelector((state) => selectTaskById(state, taskId));
   const currentUser = useAppSelector(selectCurrentUser);
   const [isDelegateOpen, setIsDelegateOpen] = useState(false);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   // Only participants can hand their place on the task to someone else.
   const isParticipant =
@@ -107,23 +116,45 @@ export default function TaskPage({ taskId }: TaskPageProps) {
               <TaskPropertyRow icon={CalendarDays} label="Start Date">
                 {formatDate(task.startDate, { withYear: true })}
               </TaskPropertyRow>
+              <TaskPropertyRow icon={Workflow} label="History">
+                <Pressable
+                  onPress={() => setIsHistoryOpen((isOpen) => !isOpen)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Task history"
+                  accessibilityState={{ expanded: isHistoryOpen }}
+                  style={({ pressed }) => [styles.historyButton, pressed && styles.pressed]}>
+                  <Text style={[styles.historyButtonText, { color: colors.text.interactive }]}>
+                    {isHistoryOpen ? 'Hide chain' : 'View chain'}
+                  </Text>
+                  <ChevronDown
+                    color={colors.text.interactive}
+                    size={18}
+                    style={{ transform: [{ rotate: isHistoryOpen ? '180deg' : '0deg' }] }}
+                  />
+                </Pressable>
+              </TaskPropertyRow>
             </View>
 
-            <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
+            {isHistoryOpen && <HistoryPanel task={task} currentUserId={currentUser?.id} />}
 
-            <Text role="heading" style={[styles.sectionTitle, { color: colors.text.secondary }]}>
-              Description
-            </Text>
-            <EditableText
-              key={`description-${task.id}`}
-              value={task.description}
-              onSave={(description) =>
-                dispatch(updateTask({ id: task.id, changes: { description } }))
-              }
-              placeholder="Add a description…"
-              accessibilityLabel="Description"
-              style={styles.description}
-            />
+            {/* Slides down as the history opens, and back up as it closes. */}
+            <Animated.View layout={LinearTransition.duration(250)}>
+              <View style={[styles.divider, { backgroundColor: colors.border.default }]} />
+
+              <Text role="heading" style={[styles.sectionTitle, { color: colors.text.secondary }]}>
+                Description
+              </Text>
+              <EditableText
+                key={`description-${task.id}`}
+                value={task.description}
+                onSave={(description) =>
+                  dispatch(updateTask({ id: task.id, changes: { description } }))
+                }
+                placeholder="Add a description…"
+                accessibilityLabel="Description"
+                style={styles.description}
+              />
+            </Animated.View>
           </ScrollView>
         </KeyboardAvoidingView>
       ) : (
@@ -176,6 +207,20 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     // Keeps an empty description easy to tap.
     minHeight: 24 * 3,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  historyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: Spacing.half,
+  },
+  historyButtonText: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
   },
   notFound: {
     fontSize: 16,

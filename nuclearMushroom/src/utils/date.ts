@@ -11,6 +11,15 @@ export const formatDate = (iso: string, { withYear = false } = {}) => {
   });
 };
 
+/** "Dec 4, 7:08 PM" from an ISO date-time, in local time. */
+export const formatShortDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
 /** Midnight of the same local day. */
 export const startOfDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());

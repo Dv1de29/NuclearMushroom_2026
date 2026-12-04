@@ -24,3 +24,7 @@ class LoginRateThrottle(_IPScopedRateThrottle):
 
 class RefreshRateThrottle(_IPScopedRateThrottle):
     scope = 'auth_refresh'
+
+
+class PasswordChangeRateThrottle(_IPScopedRateThrottle):
+    scope = 'auth_password'

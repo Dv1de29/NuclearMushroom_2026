@@ -9,8 +9,14 @@ export interface TeamMember {
   id: number;
   username: string;
   email: string;
-  /** X25519 public key (Standard Base64), to lock task keys for this member. */
-  publicKey: string;
+  /** X25519 public key (Standard Base64), or `null` if the user has not activated E2EE setup yet. */
+  publicKey: string | null;
+  /** Numeric hierarchy rank (1 = highest seniority). */
+  rank?: number;
+  /** Global account role (`'admin' | 'user'`). */
+  userRole?: 'admin' | 'user';
+  /** Whether the user has completed E2EE key setup. */
+  hasE2eeKeys?: boolean;
   role: TeamRole;
   /** What to show for `role`, e.g. "Team lead" (from the server). */
   roleLabel: string;

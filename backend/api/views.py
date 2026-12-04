@@ -10,12 +10,13 @@ from rest_framework.decorators import (
     permission_classes,
 )
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.audit import log_audit_event
-from accounts.models import AuditLog
+from accounts.models import AuditLog, User as AccountsUser
+from accounts.permissions import IsActivatedUser, IsAdminRole, IsStandardUser
 
 from . import push
 from .models import (
@@ -59,21 +60,30 @@ def _teams_with_members():
     )
 
 
-def _get_my_team(user, team_id: int) -> Team:
-    """The team, if `user` is a member. Anyone else gets 404, so ids don't leak."""
-    return get_object_or_404(_teams_with_members().filter(members=user), pk=team_id)
+def _get_accessible_team(user, team_id: int) -> Team:
+    """Admins can access any team; standard users only their own team (404 otherwise)."""
+    qs = _teams_with_members()
+    if user.role != AccountsUser.Role.ADMIN:
+        qs = qs.filter(members=user)
+    return get_object_or_404(qs, pk=team_id)
 
 
 class TeamListCreateView(APIView):
     """
-    `GET /teams/`: the teams I'm a member of, with their members.
-    `POST /teams/` `{ "name" }`: create a team; I become its owner.
+    `GET /teams/`: Admins see all teams; standard users see their own team.
+    `POST /teams/` `{ "name" }`: Admin-only team creation (does not add Admin to membership).
     """
 
-    permission_classes = (IsAuthenticated,)
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsAdminRole()]
+        return [IsActivatedUser()]
 
     def get(self, request):
-        teams = _teams_with_members().filter(members=request.user).order_by('name', 'id')
+        qs = _teams_with_members()
+        if request.user.role != AccountsUser.Role.ADMIN:
+            qs = qs.filter(members=request.user)
+        teams = qs.order_by('name', 'id')
         return Response(TeamSerializer(teams, many=True).data)
 
     def post(self, request):
@@ -84,9 +94,6 @@ class TeamListCreateView(APIView):
             team = Team.objects.create(
                 name=serializer.validated_data['name'], created_by=request.user
             )
-            TeamMembership.objects.create(
-                user=request.user, team=team, role=TeamMembership.Role.OWNER
-            )
             log_audit_event(
                 action=AuditLog.Action.TEAM_CREATED,
                 request=request,
@@ -95,48 +102,44 @@ class TeamListCreateView(APIView):
             )
 
         return Response(
-            TeamSerializer(_get_my_team(request.user, team.id)).data,
+            TeamSerializer(_teams_with_members().get(pk=team.id)).data,
             status=status.HTTP_201_CREATED,
         )
 
 
 class TeamDetailView(APIView):
-    """`GET /teams/<id>/`: one of my teams, with its members."""
+    """`GET /teams/<id>/`: team detail (any team for Admin, own team for User)."""
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsActivatedUser,)
 
     def get(self, request, team_id: int):
-        return Response(TeamSerializer(_get_my_team(request.user, team_id)).data)
+        return Response(TeamSerializer(_get_accessible_team(request.user, team_id)).data)
 
 
 class TeamMemberAddView(APIView):
     """
-    `POST /teams/<id>/members/` `{ "email" }` or `{ "username" }`, optionally with
-    `"role": 2..6` (default 3, member 1; see `TeamMembership.Role`): add someone to a team.
-    Only the team's owners can.
+    `POST /teams/<id>/members/` `{ "email" }` or `{ "username" }`:
+    Admin-only membership mutation. Enforces single-team membership per user.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsAdminRole,)
 
     def post(self, request, team_id: int):
-        team = _get_my_team(request.user, team_id)
-        is_owner = TeamMembership.objects.filter(
-            team=team, user=request.user, role=TeamMembership.Role.OWNER
-        ).exists()
-        if not is_owner:
-            raise PermissionDenied('Only team owners can add members.')
-
+        team = get_object_or_404(_teams_with_members(), pk=team_id)
         serializer = TeamMemberAddSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         new_member = serializer.validated_data['user']
         role = serializer.validated_data['role']
 
         with transaction.atomic():
-            _, created = TeamMembership.objects.get_or_create(
-                user=new_member, team=team, defaults={'role': role}
-            )
-            if not created:
-                raise ValidationError({'detail': 'That user is already in this team.'})
+            existing = TeamMembership.objects.filter(user=new_member).first()
+            if existing is not None:
+                if existing.team_id == team.id:
+                    raise ValidationError({'detail': 'That user is already in this team.'})
+                raise ValidationError(
+                    {'detail': 'That user already belongs to another team. Reassign them via admin user management.'}
+                )
+            TeamMembership.objects.create(user=new_member, team=team, role=role)
             log_audit_event(
                 action=AuditLog.Action.TEAM_MEMBER_ADDED,
                 request=request,
@@ -145,7 +148,7 @@ class TeamMemberAddView(APIView):
             )
 
         return Response(
-            TeamSerializer(_get_my_team(request.user, team.id)).data,
+            TeamSerializer(_teams_with_members().get(pk=team.id)).data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -178,7 +181,19 @@ def _task_users(tasks) -> list:
         for assignment in task.assignments.all():
             ids.update({assignment.assigned_by_id, assignment.assignee_id})
     ids.discard(None)
-    users = User.objects.filter(id__in=ids).order_by('id')
+    if not ids:
+        return []
+    users = (
+        User.objects.filter(id__in=ids)
+        .prefetch_related(
+            Prefetch(
+                'team_memberships',
+                queryset=TeamMembership.objects.select_related('team'),
+                to_attr='prefetched_team_memberships',
+            )
+        )
+        .order_by('id')
+    )
     return TaskUserSerializer(users, many=True).data
 
 
@@ -191,7 +206,7 @@ class TaskListView(APIView):
     `GET /tasks/<id>/`, with `201`.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsStandardUser,)
 
     def get(self, request):
         tasks = list(_readable_tasks(request.user))
@@ -288,7 +303,7 @@ class TaskDetailView(APIView):
     `done` -> completion is recorded and everyone involved is notified.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsStandardUser,)
 
     def get(self, request, task_id: int):
         return _task_response(request.user, task_id)
@@ -370,36 +385,35 @@ def _my_working_link(task, user) -> TaskAssignment:
 
 def _delegate_candidates(task, user):
     """
-    Who `user` may hand `task` to: active members of the task's team whose role number
-    there is the same as the user's or bigger (1 is the highest), and who never had the task (not the creator, nor anyone
-    in its chain).
+    Who `user` may hand `task` to: active, activated standard users (`role='user'`,
+    E2EE keys set) in the task's team with a strictly higher rank number
+    (`assignee.rank > delegator.rank`, where lower number = higher seniority),
+    who have never had the task (not the creator, nor anyone in its chain).
     """
-    my_role = TeamMembership.role_of(user, task.team_id)
-    if my_role is None:
-        return User.objects.none()
     had_it = {task.created_by_id, *task.assignments.values_list('assignee_id', flat=True)}
     return (
         User.objects.filter(
             team_memberships__team_id=task.team_id,
-            team_memberships__role__gte=my_role,
+            role=AccountsUser.Role.USER,
+            rank__gt=user.rank,
+            must_change_password=False,
+            public_key__isnull=False,
             is_active=True,
             is_agent=False,
         )
         .exclude(id__in=had_it)
-        .order_by('username')
+        .order_by('rank', 'username')
     )
 
 
 class DelegateCandidatesView(APIView):
     """
-    `GET /users/canDelegate/?task_id=<id>`: who I can hand this task to, by username
-    (see `_delegate_candidates`), each with their public key to lock the task key for.
-
-    Only someone `working` on the task can delegate it: 403 otherwise, and also once it
-    was delegated `Task.MAX_DELEGATIONS` times.
+    `GET /users/canDelegate/?task_id=<id>`: activated standard users in the task's
+    team with strictly higher rank number (`rank > request.user.rank`) who never had
+    the task, each with their public key, rank, role, and team.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsStandardUser,)
 
     def get(self, request):
         try:
@@ -410,30 +424,32 @@ class DelegateCandidatesView(APIView):
         user = request.user
         task = get_object_or_404(Task.objects.filter(keys__user=user), pk=task_id)
         _my_working_link(task, user)
-        candidates = _delegate_candidates(task, user)
+        candidates = _delegate_candidates(task, user).prefetch_related(
+            Prefetch(
+                'team_memberships',
+                queryset=TeamMembership.objects.select_related('team'),
+                to_attr='prefetched_team_memberships',
+            )
+        )
         return Response(TaskUserSerializer(candidates, many=True).data)
 
 
 class TaskDelegateView(APIView):
     """
-    `POST /task/delegate/`: hand my place on a task to the picked people
-    (see `TaskDelegateSerializer`). Answers like `GET /tasks/<id>/`.
-
-    In one transaction: my link becomes `delegated`; each person gets a `working` link
-    under mine, their locked key, a log entry and a notification; the task's delegation
-    count goes up by one (picking several people is one delegation, a branch).
-    Everyone picked must be someone `GET /users/canDelegate/` would list. In a group
-    hand-off a member passes their slot to exactly one person.
+    `POST /task/delegate/`: hand my place on a task to one or more people (or a team).
+    Enforces strictly higher rank (`assignee.rank > delegator.rank`), activated E2EE
+    standard-user accounts, max 3 delegations, and no loops.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsStandardUser,)
 
     def post(self, request):
         serializer = TaskDelegateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         user = request.user
-        user_ids = data['user_ids']
+        user_ids = list(data['user_ids'])
+        target_team_id = data['team_id']
 
         get_object_or_404(Task.objects.filter(keys__user=user), pk=data['task_id'])
         with transaction.atomic():
@@ -441,18 +457,84 @@ class TaskDelegateView(APIView):
             task = Task.objects.select_for_update().get(pk=data['task_id'])
             my_link = _my_working_link(task, user)
 
-            targets = {
-                target.id: target
-                for target in _delegate_candidates(task, user).filter(id__in=user_ids)
-            }
-            if len(targets) != len(user_ids):
-                raise ValidationError(
-                    {'user_ids': 'You can only delegate to people from your delegate list.'}
+            via_team_id = my_link.via_team_id
+            if target_team_id is not None:
+                if my_link.via_team_id:
+                    raise ValidationError(
+                        {'team_id': 'In a group hand-off you can only pass your slot to one person.'}
+                    )
+                target_team = Team.objects.filter(pk=target_team_id).first()
+                if target_team is None:
+                    raise ValidationError({'team_id': 'Target team does not exist.'})
+                had_it = {
+                    task.created_by_id,
+                    *task.assignments.values_list('assignee_id', flat=True),
+                }
+                members = list(
+                    User.objects.filter(
+                        team_memberships__team_id=target_team.id,
+                        is_active=True,
+                        is_agent=False,
+                    )
                 )
-            if my_link.via_team_id and len(user_ids) != 1:
-                raise ValidationError(
-                    {'user_ids': 'In a group hand-off you can pass your place to one person.'}
-                )
+                if not members:
+                    raise ValidationError({'team_id': 'Target team has no active members.'})
+                for member in members:
+                    if member.role != AccountsUser.Role.USER:
+                        raise ValidationError(
+                            {'team_id': 'All target team members must be standard users.'}
+                        )
+                    if member.must_change_password or not member.public_key:
+                        raise ValidationError(
+                            {
+                                'team_id': (
+                                    f'User "{member.username}" has not completed E2EE account setup.'
+                                )
+                            }
+                        )
+                    if member.rank <= user.rank:
+                        raise ValidationError(
+                            {
+                                'team_id': (
+                                    'Every target team member must have a strictly higher rank '
+                                    f'number than yours (>{user.rank}).'
+                                )
+                            }
+                        )
+                    if member.id in had_it:
+                        raise ValidationError(
+                            {
+                                'team_id': (
+                                    f'User "{member.username}" has already received this task.'
+                                )
+                            }
+                        )
+                user_ids = [member.id for member in members]
+                targets = {member.id: member for member in members}
+                key_user_ids = {key['user'] for key in data['keys']}
+                if key_user_ids != set(user_ids):
+                    raise ValidationError(
+                        {'keys': 'Send exactly one key for each member of the target team.'}
+                    )
+                via_team_id = target_team.id
+            else:
+                targets = {
+                    target.id: target
+                    for target in _delegate_candidates(task, user).filter(id__in=user_ids)
+                }
+                if len(targets) != len(user_ids):
+                    raise ValidationError(
+                        {
+                            'user_ids': (
+                                'You can only delegate to activated standard users in your team '
+                                'with a strictly higher rank number who have never received this task.'
+                            )
+                        }
+                    )
+                if my_link.via_team_id and len(user_ids) != 1:
+                    raise ValidationError(
+                        {'user_ids': 'In a group hand-off you can pass your place to one person.'}
+                    )
 
             my_link.state = TaskAssignment.State.DELEGATED
             my_link.save(update_fields=['state', 'updated_at'])
@@ -474,7 +556,7 @@ class TaskDelegateView(APIView):
                     assigned_by=user,
                     assignee=targets[target_id],
                     parent=my_link,
-                    via_team_id=my_link.via_team_id,
+                    via_team_id=via_team_id,
                 )
                 TaskLog.objects.create(
                     task=task,
@@ -502,7 +584,7 @@ class DeviceRegisterView(APIView):
     `201` when new, `200` when it was already known.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsStandardUser,)
 
     def post(self, request):
         serializer = DeviceTokenSerializer(data=request.data)
@@ -539,7 +621,7 @@ class DeviceUnregisterView(APIView):
     signing out. Only removes the caller's own registration. `204` either way.
     """
 
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsActivatedUser,)
 
     def post(self, request):
         serializer = DeviceTokenSerializer(data=request.data)

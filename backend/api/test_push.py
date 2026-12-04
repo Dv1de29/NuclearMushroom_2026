@@ -9,6 +9,7 @@ from accounts.models import AuditLog
 
 from . import push
 from .models import DeviceToken, Notification, Task, TaskAssignment, TaskKey, Team, TeamMembership
+from .tests import _make_user
 
 User = get_user_model()
 
@@ -17,9 +18,8 @@ TOKEN_B = 'fcm-token-b-' + 'y' * 40
 
 
 def _user(name):
-    return User.objects.create_user(
-        email=f'{name}@example.com', username=name, password='unused', public_key=f'{name}-pk'
-    )
+    # A standard, activated user with E2EE keys (the database needs all keys or none).
+    return _make_user(name)
 
 
 class DeviceEndpointTests(APITestCase):

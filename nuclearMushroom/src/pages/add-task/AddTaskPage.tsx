@@ -67,14 +67,18 @@ export default function AddTaskPage() {
     : null;
   const participants = delegates.length > 0 ? delegates : meAsPerson ? [meAsPerson] : [];
 
-  // Like delegating: team members ranked the same as you or lower (a bigger role number).
+  // Like delegating: team members ranked the same as you or lower (a bigger role number),
+  // with E2EE keys set up, since the task key is locked for them.
   const myRole = team?.members.find((member) => member.id === me?.id)?.role;
   const candidates: TaskPerson[] =
     team && myRole !== undefined
       ? team.members
-          .filter((member) => member.id !== me?.id && member.role >= myRole)
+          .flatMap((member) =>
+            member.id !== me?.id && member.role >= myRole && member.publicKey
+              ? [{ id: member.id, username: member.username, publicKey: member.publicKey }]
+              : [],
+          )
           .sort((a, b) => a.username.localeCompare(b.username))
-          .map((member) => ({ id: member.id, username: member.username, publicKey: member.publicKey }))
       : [];
 
   // The end date can't come before the start date, so moving the start past it moves it too.

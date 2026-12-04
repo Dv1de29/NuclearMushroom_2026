@@ -7,6 +7,7 @@ import {
 } from '@reduxjs/toolkit';
 
 import type { RootState } from '@/store';
+import { clearAuthSession } from '@/store/auth/auth.slice';
 import type { Task, TaskChanges } from '@/types/task';
 
 import { createTask, delegateTask, fetchTask, fetchTasks, updateTask } from './tasks.thunks';
@@ -52,9 +53,22 @@ const tasksSlice = createSlice({
     taskRemoved(state, action: PayloadAction<number>) {
       tasksAdapter.removeOne(state, action.payload);
     },
+    /** Forgets every task and pending optimistic update, e.g. on sign-out or session expiry. */
+    clearTasks(state) {
+      tasksAdapter.removeAll(state);
+      state.loadStatus = 'idle';
+      state.error = null;
+      state.pendingUpdates = {};
+    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(clearAuthSession, (state) => {
+        tasksAdapter.removeAll(state);
+        state.loadStatus = 'idle';
+        state.error = null;
+        state.pendingUpdates = {};
+      })
       .addCase(fetchTasks.pending, (state) => {
         state.loadStatus = 'loading';
         state.error = null;
@@ -102,7 +116,7 @@ const tasksSlice = createSlice({
   },
 });
 
-export const { taskUpserted, taskUpdated, taskRemoved } = tasksSlice.actions;
+export const { taskUpserted, taskUpdated, taskRemoved, clearTasks } = tasksSlice.actions;
 export const tasksReducer = tasksSlice.reducer;
 
 // Selectors take the whole store state, e.g. `useAppSelector(selectAllTasks)`.

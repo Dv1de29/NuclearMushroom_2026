@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models import Q
 
 
 def normalize_email_address(email: str) -> str:
@@ -38,6 +39,7 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email: str, username: str, password: str | None = None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('role', User.Role.ADMIN)
 
         if extra_fields.get('is_staff') is not True:
             raise ValueError('Superuser must have is_staff=True.')
@@ -48,17 +50,32 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """Custom user supporting zero-knowledge E2EE key backup and Phase 2 agent fields."""
+    """Custom user supporting RBAC, rank-based delegation, deferred zero-knowledge E2EE, and Phase 2 agents."""
+
+    class Role(models.TextChoices):
+        ADMIN = 'admin', 'Admin'
+        USER = 'user', 'User'
 
     email = models.EmailField(unique=True)
 
-    # Standard Base64 (RFC 4648) encoded E2EE key material (no kdf_salt column by design).
-    public_key = models.TextField(blank=True, default='')
-    encrypted_private_key = models.TextField(blank=True, default='')
-    private_key_nonce = models.TextField(blank=True, default='')
+    # Strict RBAC role: management-only "admin" or task-working "user".
+    role = models.CharField(
+        max_length=16,
+        choices=Role.choices,
+        default=Role.USER,
+    )
+    # Seniority rank >= 1 (lower number = higher seniority; delegation requires assignee.rank > delegator.rank).
+    rank = models.PositiveIntegerField(default=1)
+    # True for admin-provisioned shell accounts until the user sets their permanent password & E2EE keys.
+    must_change_password = models.BooleanField(default=False)
 
-    # Profile shown in the app (`GET /user/`). Both optional; empty until set.
-    role = models.CharField(max_length=100, blank=True, default='')
+    # Standard Base64 (RFC 4648) encoded E2EE key material (no kdf_salt column by design).
+    # Either all three are NULL (pending first-login setup) or all three are populated.
+    public_key = models.TextField(null=True, blank=True, default=None)
+    encrypted_private_key = models.TextField(null=True, blank=True, default=None)
+    private_key_nonce = models.TextField(null=True, blank=True, default=None)
+
+    # Optional avatar URL shown in the app.
     image_url = models.URLField(max_length=500, blank=True, default='')
 
     # Phase 2 AI-agent fields (inactive in Phase 1).
@@ -77,9 +94,54 @@ class User(AbstractUser):
 
     objects = UserManager()
 
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(rank__gte=1),
+                name='user_rank_gte_1',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    (
+                        Q(public_key__isnull=True)
+                        & Q(encrypted_private_key__isnull=True)
+                        & Q(private_key_nonce__isnull=True)
+                    )
+                    | (
+                        Q(public_key__isnull=False)
+                        & Q(encrypted_private_key__isnull=False)
+                        & Q(private_key_nonce__isnull=False)
+                    )
+                ),
+                name='user_e2ee_keys_all_or_none',
+            ),
+        ]
+
+    @property
+    def has_e2ee_keys(self) -> bool:
+        return bool(
+            self.public_key and self.encrypted_private_key and self.private_key_nonce
+        )
+
+    @property
+    def is_activated(self) -> bool:
+        return bool(
+            self.is_active
+            and not self.is_agent
+            and not self.must_change_password
+            and self.has_e2ee_keys
+        )
+
     def save(self, *args, **kwargs):
         if self.email:
             self.email = normalize_email_address(self.email)
+        # Normalize empty strings to NULL so DB all-or-none CheckConstraint holds strictly.
+        if self.public_key == '':
+            self.public_key = None
+        if self.encrypted_private_key == '':
+            self.encrypted_private_key = None
+        if self.private_key_nonce == '':
+            self.private_key_nonce = None
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -97,6 +159,9 @@ class AuditLog(models.Model):
         LOGOUT = 'LOGOUT', 'Logout'
         KEY_SET = 'KEY_SET', 'Key Set'
         ACCESS_DENIED = 'ACCESS_DENIED', 'Access Denied'
+        USER_PROVISIONED = 'USER_PROVISIONED', 'User Provisioned'
+        USER_UPDATED = 'USER_UPDATED', 'User Updated'
+        PASSWORD_CHANGED = 'PASSWORD_CHANGED', 'Password Changed'
         TEAM_CREATED = 'TEAM_CREATED', 'Team Created'
         TEAM_MEMBER_ADDED = 'TEAM_MEMBER_ADDED', 'Team Member Added'
         TASK_DELEGATED = 'TASK_DELEGATED', 'Task Delegated'

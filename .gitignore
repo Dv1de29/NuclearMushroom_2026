@@ -3,6 +3,9 @@
 # macOS
 .DS_Store
 
+# JetBrains IDEs
+.idea/
+
 # dependencies
 node_modules/
 

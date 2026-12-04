@@ -1,6 +1,7 @@
 import { createEntityAdapter, createSlice } from '@reduxjs/toolkit';
 
 import type { RootState } from '@/store';
+import { clearAuthSession } from '@/store/auth/auth.slice';
 import type { Team } from '@/types/team';
 
 import { addTeamMember, createTeam, fetchTeams } from './teams.thunks';
@@ -29,6 +30,10 @@ const teamsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(clearAuthSession, (state) => {
+        teamsAdapter.removeAll(state);
+        state.loadStatus = 'idle';
+      })
       .addCase(fetchTeams.pending, (state) => {
         state.loadStatus = 'loading';
       })
