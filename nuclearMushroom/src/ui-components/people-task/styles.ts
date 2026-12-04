@@ -41,12 +41,12 @@ export const styles = StyleSheet.create({
     lineHeight: 26,
     fontWeight: '700',
   },
-  timeRow: {
+  dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
   },
-  timeText: {
+  dateText: {
     fontSize: 15,
     lineHeight: 20,
   },
@@ -67,20 +67,14 @@ export const styles = StyleSheet.create({
   avatars: {
     flexDirection: 'row',
   },
-  avatar: {
+  more: {
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
-    borderWidth: AVATAR_BORDER,
     alignItems: 'center',
     justifyContent: 'center',
-    overflow: 'hidden',
   },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
-  },
-  avatarInitials: {
+  moreText: {
     fontSize: 11,
     fontWeight: '700',
   },

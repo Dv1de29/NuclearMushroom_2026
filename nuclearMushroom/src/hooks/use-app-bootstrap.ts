@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAppDispatch } from '@/store';
+import { fetchTasks } from '@/store/tasks/tasks.thunks';
 import { fetchUser } from '@/store/user/user.thunks';
 
 /**
@@ -17,9 +18,18 @@ export function useAppBootstrap(): { isReady: boolean } {
     let isCancelled = false;
 
     const bootstrap = async () => {
-      const userResult = await dispatch(fetchUser());
-      if (fetchUser.rejected.match(userResult) && __DEV__) {
-        console.warn('[bootstrap] fetchUser failed:', userResult.error);
+      // In parallel: neither needs the other.
+      const [userResult, tasksResult] = await Promise.all([
+        dispatch(fetchUser()),
+        dispatch(fetchTasks()),
+      ]);
+      if (__DEV__) {
+        if (fetchUser.rejected.match(userResult)) {
+          console.warn('[bootstrap] fetchUser failed:', userResult.error);
+        }
+        if (fetchTasks.rejected.match(tasksResult)) {
+          console.warn('[bootstrap] fetchTasks failed:', tasksResult.error);
+        }
       }
     };
 

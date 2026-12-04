@@ -3,8 +3,8 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/hooks/use-colors';
 import type { Task } from '@/types/task';
+import { PeopleTask } from '@/ui-components';
 
-import { PeopleTask } from '../people-task/PeopleTask';
 import { styles } from './styles';
 
 /** Tasks shown before See All is pressed. */

@@ -1,9 +1,11 @@
 export type TaskPriority = 'high' | 'medium' | 'low';
 
-/** Someone assigned to a task. */
-export interface TaskAssignee {
+export type TaskStatus = 'todo' | 'in-progress' | 'in-review' | 'done';
+
+/** Someone on a task: its owner or a participant. */
+export interface TaskPerson {
   id: string;
-  name: string;
+  username: string;
   /** Profile photo. Without one, their initials are shown. */
   imageUrl?: string;
 }
@@ -11,13 +13,20 @@ export interface TaskAssignee {
 export interface Task {
   id: string;
   title: string;
+  /** The full description, shown on the Task page. */
+  description: string;
   priority: TaskPriority;
+  status: TaskStatus;
   /** Completion, 0–100. */
   progress: number;
-  /** ISO date-times for the working window, e.g. `2026-08-25T10:00:00`. */
-  startTime: string;
-  endTime: string;
-  /** ISO date, e.g. `2026-08-25`. */
-  dueDate: string;
-  assignees: TaskAssignee[];
+  teamName: string;
+  /** Who created the task. */
+  owner: TaskPerson;
+  participants: TaskPerson[];
+  /**
+   * First and last day of the task, ISO dates like `2026-08-25`, both included.
+   * Equal for a one-day task. `endDate` is also the due date.
+   */
+  startDate: string;
+  endDate: string;
 }

@@ -4,8 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import { MOCK_ONGOING_TASKS, MOCK_UPCOMING_TASKS } from '@/mocks/tasks.mock';
 import { useAppSelector } from '@/store';
+import { selectOngoingTasks, selectUpcomingTasks } from '@/store/tasks/tasks.slice';
 import { selectCurrentUser } from '@/store/user/user.slice';
 import type { Task } from '@/types/task';
 
@@ -16,6 +16,8 @@ import { TaskList } from './components/task-list/TaskList';
 export default function HomePage() {
   const colors = useColors();
   const user = useAppSelector(selectCurrentUser);
+  const ongoingTasks = useAppSelector(selectOngoingTasks);
+  const upcomingTasks = useAppSelector(selectUpcomingTasks);
 
   const openTask = (task: Task) =>
     router.push({ pathname: '/task/[taskId]', params: { taskId: task.id } });
@@ -32,8 +34,8 @@ export default function HomePage() {
       />
 
       <ScrollView contentContainerStyle={styles.content}>
-        <TaskList title="Ongoing" tasks={MOCK_ONGOING_TASKS} onTaskPress={openTask} />
-        <TaskList title="Upcoming" tasks={MOCK_UPCOMING_TASKS} onTaskPress={openTask} />
+        <TaskList title="Ongoing" tasks={ongoingTasks} onTaskPress={openTask} />
+        <TaskList title="Upcoming" tasks={upcomingTasks} onTaskPress={openTask} />
       </ScrollView>
     </SafeAreaView>
   );

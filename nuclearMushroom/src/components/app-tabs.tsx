@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/tabs';
-import { Compass, House, type LucideIcon, Plus, User } from 'lucide-react-native';
+import { CalendarDays, Compass, House, type LucideIcon, Plus, User } from 'lucide-react-native';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -14,12 +14,13 @@ import { ElevatedButton } from '@/ui-components';
  */
 const TABS: { name: string; label: string; icon: LucideIcon }[] = [
   { name: 'index', label: 'Home', icon: House },
+  { name: 'calendar', label: 'Calendar', icon: CalendarDays },
   { name: 'explore', label: 'Explore', icon: Compass },
   { name: 'profile', label: 'Profile', icon: User },
 ];
 
-/** The + goes after this many tabs. */
-const ADD_BUTTON_POSITION = 1;
+/** The + goes after this many tabs (the middle of the navbar). */
+const ADD_BUTTON_POSITION = 2;
 
 /**
  * The app's tab navigator: Expo Router's `Tabs`, with our own navbar as the tab bar

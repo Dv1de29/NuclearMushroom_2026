@@ -81,7 +81,7 @@ The backend is the Django app in `../backend` (REST API under `/api/`). Same lay
 - `src/services/api/client.ts` is the only file that uses axios. Its `getRequest` / `postRequest` / `putRequest` / `patchRequest` / `deleteRequest` resolve to the response body and reject with `ApiError` (`status` is `null` when no response arrived).
 - One service file per backend area, `src/services/api/<area>.api.ts`, with one plain typed function per endpoint. No React or Redux in them.
 - Response types go in `src/services/api/api.types.ts`, with snake_case fields exactly as Django sends them. Convert to app types outside components.
-- Components never call services or axios directly. Shared app state (like the user) goes through Redux thunks; cached screen data will go through React Query hooks (not added yet).
+- Components never call services or axios directly. Shared app state (the user, the tasks) goes through Redux thunks; cached screen data will go through React Query hooks (not added yet).
 - Base URL: `EXPO_PUBLIC_API_URL` in `.env` (see `.env.example`), else the emulator/simulator default in `src/services/api/config.ts`.
 - No auth yet. Bearer tokens get added as a request interceptor in `client.ts`.
 
