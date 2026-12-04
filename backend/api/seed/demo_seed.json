@@ -674,7 +674,15 @@
           "key_nonce": "0FMwLGic5nbaEHSUpM7GZjVzb+8BvAHk"
         }
       ],
-      "assignments": [],
+      "assignments": [
+        {
+          "assigned_by": null,
+          "assignee": "carol",
+          "parent": null,
+          "via_team": null,
+          "state": "working"
+        }
+      ],
       "logs": [
         {
           "actor": "carol",

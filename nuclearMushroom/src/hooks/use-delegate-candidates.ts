@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { apiErrorMessage } from '@/services/api/api-error';
 import { getDelegateCandidates } from '@/services/api/users.api';
 import type { TaskPerson } from '@/types/task';
 
@@ -29,8 +30,8 @@ export function useDelegateCandidates(taskId: number): DelegateCandidates {
       .then((result) => {
         if (!isCancelled) setPeople(result);
       })
-      .catch(() => {
-        if (!isCancelled) setError('Could not load people.');
+      .catch((reason: unknown) => {
+        if (!isCancelled) setError(apiErrorMessage(reason, 'Could not load people.'));
       })
       .finally(() => {
         if (!isCancelled) setIsLoading(false);

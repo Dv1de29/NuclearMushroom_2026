@@ -58,10 +58,13 @@ export function DelegateDrawer({ taskId, onClose }: DelegateDrawerProps) {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      await dispatch(delegateTask({ taskId, userIds: selectedIds })).unwrap();
+      const picked = people.filter((person) => selectedIds.includes(person.id));
+      await dispatch(delegateTask({ taskId, people: picked })).unwrap();
       onClose();
-    } catch {
-      setSubmitError('Could not delegate the task. Try again.');
+    } catch (message) {
+      setSubmitError(
+        typeof message === 'string' ? message : 'Could not delegate the task. Try again.',
+      );
       setIsSubmitting(false);
     }
   };

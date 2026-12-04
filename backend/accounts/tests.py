@@ -475,6 +475,7 @@ class AccountsAuthTestCase(APITestCase):
                     'public_key': payload['public_key'],
                     'role': '',
                     'image_url': '',
+                    'team': None,
                 },
             )
 
@@ -677,9 +678,9 @@ class AccountsAuthTestCase(APITestCase):
         team = Team.objects.create(name='Core Security', created_by=users['userx'])
         for name, role in (
             ('userx', TeamMembership.Role.OWNER),
-            ('usery', TeamMembership.Role.MEMBER),
-            ('userz', TeamMembership.Role.MEMBER),
-            ('usert', TeamMembership.Role.MEMBER),
+            ('usery', TeamMembership.Role.MEMBER_1),
+            ('userz', TeamMembership.Role.MEMBER_1),
+            ('usert', TeamMembership.Role.MEMBER_1),
         ):
             TeamMembership.objects.create(user=users[name], team=team, role=role)
 

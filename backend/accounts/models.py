@@ -99,6 +99,7 @@ class AuditLog(models.Model):
         ACCESS_DENIED = 'ACCESS_DENIED', 'Access Denied'
         TEAM_CREATED = 'TEAM_CREATED', 'Team Created'
         TEAM_MEMBER_ADDED = 'TEAM_MEMBER_ADDED', 'Team Member Added'
+        TASK_DELEGATED = 'TASK_DELEGATED', 'Task Delegated'
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

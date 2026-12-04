@@ -28,6 +28,8 @@ export interface TaskPerson {
   username: string;
   /** Profile photo. Without one, their initials are shown. */
   imageUrl?: string;
+  /** Set on delegate candidates: the task key is locked for them with it. */
+  publicKey?: string;
 }
 
 export interface Task {
@@ -38,8 +40,7 @@ export interface Task {
   description: string;
   priority: TaskPriority;
   status: TaskStatus;
-  /** Set for tasks from the backend; mock tasks only have a name. */
-  teamId?: number;
+  teamId: number;
   teamName: string;
   /** Who created the task. */
   owner: TaskPerson;
@@ -60,16 +61,14 @@ export type TaskChanges = Partial<
     | 'description'
     | 'priority'
     | 'status'
-    | 'teamName'
     | 'startDate'
     | 'endDate'
   >
 >;
 
-/** What the Add Task form fills in; the server adds the id and owner. */
+/** What the Add Task form fills in; the server adds the id, owner and team (the owner's). */
 export interface NewTask
   extends Pick<Task, 'title' | 'description' | 'priority' | 'status' | 'startDate' | 'endDate'> {
-  teamId: number;
   /** Team members to assign it to (not yourself); may be empty. */
   assigneeIds: number[];
 }

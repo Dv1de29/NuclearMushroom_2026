@@ -8,7 +8,10 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-/** `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set. */
+/**
+ * `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set.
+ * `team` is the id of the team the user's new tasks go to, `null` if they're in none.
+ */
 export interface UserApiResponse {
   id: number;
   username: string;
@@ -16,51 +19,28 @@ export interface UserApiResponse {
   public_key: string;
   role: string;
   image_url: string;
+  team: number | null;
 }
 
-/** Someone on a task, inside `TaskApiResponse`. */
-export interface TaskPersonApiResponse {
-  id: number;
-  username: string;
-  image_url: string | null;
+/**
+ * `PATCH /tasks/<id>/`: only what changes, at least one field. A new title or
+ * description is sent only encrypted, as a fresh `ciphertext` + `nonce` pair.
+ */
+export interface UpdateTaskApiRequest {
+  ciphertext?: string;
+  nonce?: string;
+  start_date?: string;
+  end_date?: string;
+  priority?: EncryptedTaskApiResponse['priority'];
+  status?: EncryptedTaskApiResponse['status'];
 }
-
-/** One task, in `GET /tasks/`. */
-export interface TaskApiResponse {
-  id: number;
-  title: string;
-  description: string;
-  priority: 'high' | 'medium' | 'low';
-  status: 'todo' | 'in-progress' | 'in-review' | 'done';
-  team_name: string;
-  owner: TaskPersonApiResponse;
-  participants: TaskPersonApiResponse[];
-  /** First and last day, ISO dates like `2026-08-25`, both included. Equal for a one-day task. */
-  start_date: string;
-  end_date: string;
-}
-
-/** `PATCH /tasks/<id>/` body: only the fields being changed. */
-export type UpdateTaskApiRequest = Partial<
-  Pick<
-    TaskApiResponse,
-    | 'title'
-    | 'description'
-    | 'priority'
-    | 'status'
-    | 'team_name'
-    | 'start_date'
-    | 'end_date'
-  >
->;
 
 /**
  * `POST /tasks/` body. Title and description travel only encrypted (`ciphertext` +
  * `nonce`); `keys` holds the task key locked for you and for each assignee.
- * The server sets the id and the owner (the signed-in user).
+ * The server sets the id, the owner (the signed-in user) and the team (the owner's).
  */
 export interface CreateTaskApiRequest {
-  team: number;
   ciphertext: string;
   nonce: string;
   start_date: string;
@@ -71,10 +51,14 @@ export interface CreateTaskApiRequest {
   keys: TaskKeyWritePayload[];
 }
 
-/** `POST /task/delegate/` body: hand the current user's place on a task to these people. */
+/**
+ * `POST /task/delegate/` body: hand the current user's place on a task to these people.
+ * `keys` holds the task key locked by the current user for each of them.
+ */
 export interface DelegateTaskApiRequest {
   task_id: number;
   user_ids: number[];
+  keys: TaskKeyWritePayload[];
 }
 
 /** User summary returned by `POST /auth/register` and `POST /auth/login`. */
@@ -141,10 +125,14 @@ export interface UserPublicKeyApiResponse {
   public_key: string;
 }
 
-/** Team membership role matching `backend/api/models.py` (`TeamMembership.Role`). */
-export type TeamRoleApi = 'owner' | 'member';
+/**
+ * Team membership role matching `backend/api/models.py` (`TeamMembership.Role`):
+ * 1 owner (highest), 2 team lead, 3–6 member 1–4. Shown via `role_label`.
+ */
+export type TeamRoleApi = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Task assignment state matching `backend/api/models.py` (`TaskAssignment.State`). */
+/** `working` while someone holds the task, `delegated` once they've handed it on. */
 export type TaskAssignmentStateApi = 'working' | 'delegated';
 
 /** Notification type matching `backend/api/models.py` (`Notification.Type`). */
@@ -166,6 +154,8 @@ export interface TeamMemberApiResponse {
   email: string;
   public_key: string;
   role: TeamRoleApi;
+  /** What to show for `role`, e.g. "Team lead". */
+  role_label: string;
   joined_at: string;
 }
 
@@ -197,7 +187,8 @@ export interface TaskKeyApiResponse {
 export interface TaskAssignmentApiResponse {
   id: number;
   task: number;
-  assigned_by: number;
+  /** `null` on the root: a creator holding a task they kept for themselves. */
+  assigned_by: number | null;
   assignee: number;
   via_team: number | null;
   parent: number | null;

@@ -42,3 +42,21 @@ export function toApiError(error: unknown): ApiError {
   }
   return new ApiError(null, String(error), 'REQUEST', '');
 }
+
+/**
+ * A message to show for a failed request: the server's own reason when it gives one
+ * (`{ detail: '...' }` or the first field error, e.g. "already delegated 3 times"),
+ * otherwise `fallback`.
+ */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError) || error.status === null || error.status >= 500) {
+    return fallback;
+  }
+  const data = error.data as Record<string, unknown> | null;
+  if (typeof data?.detail === 'string') return data.detail;
+  for (const value of Object.values(data ?? {})) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (typeof first === 'string') return first;
+  }
+  return fallback;
+}

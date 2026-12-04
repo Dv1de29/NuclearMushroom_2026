@@ -1,16 +1,15 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
+import { apiErrorMessage } from '@/services/api/api-error';
 import {
   createTask as postTask,
   delegateTask as postDelegateTask,
   getTask,
   getTasks,
-  toTask,
-  toUpdateTaskRequest,
   updateTask as patchTask,
 } from '@/services/api/tasks.api';
 import type { RootState } from '@/store';
-import type { NewTask, TaskChanges } from '@/types/task';
+import type { NewTask, Task, TaskChanges, TaskPerson } from '@/types/task';
 
 /** Loads every task from the API into the `tasks` slice, replacing what was there. */
 export const fetchTasks = createAsyncThunk('tasks/fetchTasks', () => getTasks());
@@ -23,14 +22,13 @@ export const fetchTasks = createAsyncThunk('tasks/fetchTasks', () => getTasks())
  */
 export const updateTask = createAsyncThunk(
   'tasks/updateTask',
-  async ({ id, changes }: { id: number; changes: TaskChanges }) =>
-    toTask(await patchTask(id, toUpdateTaskRequest(changes))),
+  ({ id, changes }: { id: number; changes: TaskChanges }) => patchTask(id, changes),
 );
 
 /**
  * Creates an encrypted task and adds it to the `tasks` slice once the server returns it.
- * The readers' public keys come from the store: the user's own, and each assignee's
- * from the team's member list.
+ * The server puts it in the user's team. The readers' public keys come from the store:
+ * the user's own, and each assignee's from that team's member list.
  * Unwrap it to wait for the result: `await dispatch(createTask(newTask)).unwrap()`.
  */
 export const createTask = createAsyncThunk<
@@ -40,9 +38,9 @@ export const createTask = createAsyncThunk<
 >('tasks/createTask', async (task, { getState }) => {
   const state = getState();
   const me = state.user.currentUser;
-  const team = state.teams.entities[task.teamId];
   if (!me?.publicKey) throw new Error('Your public key is missing; sign in again.');
-  if (!team) throw new Error('That team is not loaded.');
+  const team = me.teamId == null ? undefined : state.teams.entities[me.teamId];
+  if (!team) throw new Error("Your team isn't loaded.");
 
   const readers = [{ userId: me.id, publicKey: me.publicKey }];
   for (const assigneeId of task.assigneeIds) {
@@ -57,15 +55,24 @@ export const createTask = createAsyncThunk<
 export const fetchTask = createAsyncThunk('tasks/fetchTask', (taskId: number) => getTask(taskId));
 
 /**
- * Hands the current user's place on a task to `userIds`, then reloads the task, which
- * now has them as participants instead of the current user.
- * Unwrap it to wait for the result: `await dispatch(delegateTask(...)).unwrap()`.
+ * Hands the current user's place on a task to `people` (from the delegate list, so they
+ * carry public keys) and puts the updated task in the `tasks` slice.
+ * Unwrap it to wait: `await dispatch(delegateTask(...)).unwrap()`; on failure it throws a
+ * message to show (the server's reason when it gives one).
  */
-export const delegateTask = createAsyncThunk(
-  'tasks/delegateTask',
-  async ({ taskId, userIds }: { taskId: number; userIds: number[] }, { dispatch }) => {
-    await postDelegateTask(taskId, userIds);
-    // The delegation went through even if this reload fails; the next fetch catches up.
-    await dispatch(fetchTask(taskId));
-  },
-);
+export const delegateTask = createAsyncThunk<
+  Task,
+  { taskId: number; people: TaskPerson[] },
+  { rejectValue: string }
+>('tasks/delegateTask', async ({ taskId, people }, { rejectWithValue }) => {
+  try {
+    const recipients = people.map((person) => {
+      if (!person.publicKey) throw new Error(`${person.username} has no public key yet.`);
+      return { userId: person.id, publicKey: person.publicKey };
+    });
+    return await postDelegateTask(taskId, recipients);
+  } catch (error) {
+    if (__DEV__) console.warn('[tasks] delegateTask failed:', error);
+    return rejectWithValue(apiErrorMessage(error, 'Could not delegate the task. Try again.'));
+  }
+});

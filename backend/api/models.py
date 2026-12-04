@@ -32,13 +32,41 @@ class Team(models.Model):
     def __str__(self):
         return self.name
 
+    @classmethod
+    def of_user(cls, user) -> 'Team | None':
+        """The user's team: the one they joined first, or None if they're in none."""
+        membership = (
+            TeamMembership.objects.filter(user=user)
+            .select_related('team')
+            .order_by('joined_at', 'id')
+            .first()
+        )
+        return membership.team if membership else None
+
 
 class TeamMembership(models.Model):
     """Links users and teams (many-to-many) and stores the member's role."""
 
-    class Role(models.TextChoices):
-        OWNER = 'owner', 'Owner'
-        MEMBER = 'member', 'Member'
+    class Role(models.IntegerChoices):
+        """
+        Stored as a number: 1 is the highest priority, 6 the lowest. You can delegate
+        to anyone whose number is the same as yours or bigger. The labels are what the
+        app shows.
+        """
+
+        OWNER = 1, 'Owner'
+        TEAM_LEAD = 2, 'Team lead'
+        MEMBER_1 = 3, 'Member 1'
+        MEMBER_2 = 4, 'Member 2'
+        MEMBER_3 = 5, 'Member 3'
+        MEMBER_4 = 6, 'Member 4'
+
+    @classmethod
+    def role_of(cls, user, team_id: int) -> int | None:
+        """The user's role number in this team, or None if they aren't in it."""
+        return (
+            cls.objects.filter(user=user, team_id=team_id).values_list('role', flat=True).first()
+        )
 
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name='team_memberships'
@@ -46,16 +74,19 @@ class TeamMembership(models.Model):
     team = models.ForeignKey(
         Team, on_delete=models.CASCADE, related_name='memberships'
     )
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.MEMBER)
+    role = models.PositiveSmallIntegerField(choices=Role.choices, default=Role.MEMBER_1)
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['user', 'team'], name='unique_team_member'),
+            models.CheckConstraint(
+                condition=Q(role__gte=1) & Q(role__lte=6), name='team_role_1_to_6'
+            ),
         ]
 
     def __str__(self):
-        return f'{self.user} in {self.team} ({self.role})'
+        return f'{self.user} in {self.team} ({self.get_role_display()})'
 
 
 class Task(models.Model):
@@ -141,8 +172,12 @@ class TaskAssignment(models.Model):
     One person holding a task. Every delegation adds rows, linked by
     `parent`, which together form the chain drawn above the task card.
 
-    `state`: `working` from the moment you're given the task, `delegated`
-    once you've handed it on. Only a `working` row can delegate or complete.
+    States: `working` while you hold it (from the moment you get it), `delegated`
+    once you've handed it on. Only someone `working` on it can delegate it.
+
+    The root of a chain: a task created without assignees is held by its creator, as a
+    row with no `assigned_by` and no `parent`. A task created with assignees starts
+    with one row per assignee instead.
 
     Rules (enforced in the delegate endpoint, inside one transaction):
     - Delegating hands off your place: your row becomes `delegated` and the
@@ -159,8 +194,9 @@ class TaskAssignment(models.Model):
         DELEGATED = 'delegated', 'Delegated'
 
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='assignments')
+    # Empty only on the creator's own root row (see above).
     assigned_by = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name='assignments_given'
+        User, null=True, blank=True, on_delete=models.PROTECT, related_name='assignments_given'
     )
     assignee = models.ForeignKey(
         User, on_delete=models.PROTECT, related_name='assignments_received'
@@ -193,6 +229,10 @@ class TaskAssignment(models.Model):
             ),
             models.CheckConstraint(
                 condition=~Q(assignee=F('assigned_by')), name='no_self_assignment'
+            ),
+            models.CheckConstraint(
+                condition=Q(assigned_by__isnull=False) | Q(parent__isnull=True),
+                name='only_root_rows_have_no_assigner',
             ),
         ]
 

@@ -161,6 +161,7 @@ export const registerUserThunk =
           // Filled in by `fetchUser` (`GET /user/`) right after.
           role: '',
           imageUrl: '',
+          teamId: null,
         }),
       );
       void dispatch(fetchUser());
@@ -234,6 +235,7 @@ export const loginUserThunk =
           // Filled in by `fetchUser` (`GET /user/`) right after.
           role: '',
           imageUrl: '',
+          teamId: null,
         }),
       );
       void dispatch(fetchUser());

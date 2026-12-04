@@ -23,6 +23,7 @@ const toTeamMember = (member: TeamMemberApiResponse): TeamMember => ({
   email: member.email,
   publicKey: member.public_key,
   role: member.role,
+  roleLabel: member.role_label,
   joinedAt: member.joined_at,
 });
 

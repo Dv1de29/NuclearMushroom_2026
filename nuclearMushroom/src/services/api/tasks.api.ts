@@ -4,6 +4,7 @@ import {
   decryptTaskContent,
   encryptTaskContent,
   generateTaskKey,
+  rewrapTaskKeyForRecipients,
   type RecipientPublicKey,
   type TaskPlaintextContent,
   unwrapTaskKey,
@@ -15,16 +16,12 @@ import type {
   CreateTaskApiRequest,
   DelegateTaskApiRequest,
   EncryptedTaskApiResponse,
-  TaskApiResponse,
   TaskDetailApiResponse,
   TaskListApiResponse,
-  TaskPersonApiResponse,
   TaskUserApiResponse,
   UpdateTaskApiRequest,
 } from './api.types';
 import { getRequest, patchRequest, postRequest } from './client';
-import { delegateMockTask, patchMockTask } from './mocks/tasks.mock';
-import { withMock } from './mocks/with-mock';
 
 /**
  * Fetches every task the signed-in user holds a key for and decrypts their title and
@@ -126,17 +123,36 @@ function fromEncryptedTask(
 }
 
 /**
- * Hands the current user's place on a task to other people: the server adds them as
- * participants and removes the current user. Refetch the task afterwards.
+ * Hands the current user's place on a task to other people and resolves to the task
+ * as it is now (they're participants, the user isn't).
  *
- * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
+ * End-to-end: the user's locked copy of the task key is fetched and unlocked on the
+ * phone, locked again for each recipient with their public key, and wiped. Only those
+ * locked copies are sent. `recipients` must come from `getDelegateCandidates`.
  */
-export const delegateTask = (taskId: number, userIds: number[]): Promise<void> => {
-  const request: DelegateTaskApiRequest = { task_id: taskId, user_ids: userIds };
-  return withMock(
-    () => delegateMockTask(request),
-    () => postRequest<void, DelegateTaskApiRequest>('/task/delegate/', request),
+export const delegateTask = async (
+  taskId: number,
+  recipients: RecipientPublicKey[],
+): Promise<Task> => {
+  const privateKey = await secureSessionStorage.getPrivateKey();
+  if (!privateKey) throw new Error('Missing local private key in secure storage.');
+
+  const { task: current } = await getRequest<TaskDetailApiResponse>(`/tasks/${taskId}/`);
+  const myKey = current.task_key;
+  if (!myKey?.wrapped_by_public_key) throw new Error('No key for this task on this account.');
+  const keys = await rewrapTaskKeyForRecipients(
+    myKey,
+    myKey.wrapped_by_public_key,
+    privateKey,
+    recipients,
   );
+
+  const { task, users } = await postRequest<TaskDetailApiResponse, DelegateTaskApiRequest>(
+    '/task/delegate/',
+    { task_id: taskId, user_ids: recipients.map((r) => r.userId), keys },
+  );
+  const [decrypted] = await decryptTasks([task], users);
+  return decrypted;
 };
 
 /**
@@ -168,7 +184,6 @@ export const createTask = async (
       keys.push({ user: reader.userId, ...locked });
     }
     request = {
-      team: task.teamId,
       ciphertext,
       nonce,
       start_date: task.startDate,
@@ -192,59 +207,61 @@ export const createTask = async (
 };
 
 /**
- * Changes some fields of a task and resolves to the whole updated task.
+ * Saves changes to a task and resolves to the whole updated task.
  *
- * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
+ * Dates, priority and status go as they are. A new title or description is encrypted on
+ * the phone: the task's current ciphertext and the user's locked copy of its key are
+ * fetched, the key is unlocked, the merged `{ title, description }` is encrypted with it
+ * (fresh nonce) and the key is wiped. Readers keep their keys; only the content changes.
  */
-export const updateTask = (
-  taskId: number,
-  changes: UpdateTaskApiRequest,
-): Promise<TaskApiResponse> =>
-  withMock(
-    () => patchMockTask(taskId, changes),
-    () =>
-      patchRequest<TaskApiResponse, UpdateTaskApiRequest>(
-        `/tasks/${taskId}/`,
-        changes,
-      ),
+export const updateTask = async (taskId: number, changes: TaskChanges): Promise<Task> => {
+  const request: UpdateTaskApiRequest = {};
+  if (changes.priority !== undefined) request.priority = changes.priority;
+  if (changes.status !== undefined) request.status = changes.status;
+  if (changes.startDate !== undefined) request.start_date = changes.startDate;
+  if (changes.endDate !== undefined) request.end_date = changes.endDate;
+  if (changes.title !== undefined || changes.description !== undefined) {
+    Object.assign(request, await encryptContentChange(taskId, changes));
+  }
+
+  const { task, users } = await patchRequest<TaskDetailApiResponse, UpdateTaskApiRequest>(
+    `/tasks/${taskId}/`,
+    request,
   );
-
-/** Converts the backend's person (owner, participant, user) to the app's `TaskPerson`. */
-export const toTaskPerson = (person: TaskPersonApiResponse): TaskPerson => ({
-  id: person.id,
-  username: person.username,
-  imageUrl: person.image_url ?? undefined,
-});
-
-/** Converts the backend's task to the app's `Task` (as stored in Redux). */
-export const toTask = (response: TaskApiResponse): Task => ({
-  id: response.id,
-  title: response.title,
-  description: response.description,
-  priority: response.priority,
-  status: response.status,
-  teamName: response.team_name,
-  owner: toTaskPerson(response.owner),
-  participants: response.participants.map(toTaskPerson),
-  startDate: response.start_date,
-  endDate: response.end_date,
-});
-
-/** Converts the app's task changes to the backend's `PATCH` body (snake_case, only what's set). */
-export const toUpdateTaskRequest = (
-  changes: TaskChanges,
-): UpdateTaskApiRequest => {
-  const request: UpdateTaskApiRequest = {
-    title: changes.title,
-    description: changes.description,
-    priority: changes.priority,
-    status: changes.status,
-    team_name: changes.teamName,
-    start_date: changes.startDate,
-    end_date: changes.endDate,
-  };
-  // Drop the fields not being changed, so they aren't sent as null.
-  return Object.fromEntries(
-    Object.entries(request).filter(([, value]) => value !== undefined),
-  ) as UpdateTaskApiRequest;
+  const [decrypted] = await decryptTasks([task], users);
+  return decrypted;
 };
+
+/** Re-encrypts a task's content with its own key, applying a title/description change. */
+async function encryptContentChange(
+  taskId: number,
+  changes: TaskChanges,
+): Promise<Pick<UpdateTaskApiRequest, 'ciphertext' | 'nonce'>> {
+  const privateKey = await secureSessionStorage.getPrivateKey();
+  if (!privateKey) throw new Error('Missing local private key in secure storage.');
+
+  // The server's current copy, so a change made elsewhere to the other field isn't lost.
+  const { task } = await getRequest<TaskDetailApiResponse>(`/tasks/${taskId}/`);
+  const key = task.task_key;
+  if (!key?.wrapped_by_public_key) throw new Error('No key for this task on this account.');
+
+  let taskKey: Uint8Array | null = null;
+  try {
+    taskKey = await unwrapTaskKey(
+      key.encrypted_key,
+      key.key_nonce,
+      key.wrapped_by_public_key,
+      privateKey,
+    );
+    const current = await decryptTaskContent(task.ciphertext, task.nonce, taskKey);
+    return await encryptTaskContent(
+      {
+        title: changes.title ?? current.title,
+        description: changes.description ?? current.description,
+      },
+      taskKey,
+    );
+  } finally {
+    wipeKeyMaterial(taskKey);
+  }
+}

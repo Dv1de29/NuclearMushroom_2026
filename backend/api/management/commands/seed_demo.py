@@ -141,7 +141,7 @@ class Command(BaseCommand):
         for item in record['assignments']:
             rows.append(TaskAssignment.objects.create(
                 task=task,
-                assigned_by=users[item['assigned_by']],
+                assigned_by=users[item['assigned_by']] if item['assigned_by'] else None,
                 assignee=users[item['assignee']],
                 parent=rows[item['parent']] if item['parent'] is not None else None,
                 via_team=teams[item['via_team']] if item['via_team'] else None,
