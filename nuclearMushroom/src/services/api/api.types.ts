@@ -39,3 +39,67 @@ export interface TaskApiResponse {
   start_date: string;
   end_date: string;
 }
+
+/** User summary returned by `POST /auth/register` and `POST /auth/login`. */
+export interface AuthUserApiResponse {
+  id: number;
+  email: string;
+  username: string;
+  public_key: string;
+}
+
+/** Request payload for `POST /auth/register`. */
+export interface RegisterRequestPayload {
+  email: string;
+  username: string;
+  auth_secret: string;
+  public_key: string;
+  encrypted_private_key: string;
+  private_key_nonce: string;
+}
+
+/** `201 Created` response from `POST /auth/register`. */
+export interface RegisterApiResponse {
+  access: string;
+  refresh: string;
+  user: AuthUserApiResponse;
+}
+
+/** Request payload for `POST /auth/login`. */
+export interface LoginRequestPayload {
+  email: string;
+  auth_secret: string;
+}
+
+/** `200 OK` response from `POST /auth/login`. */
+export interface LoginApiResponse {
+  access: string;
+  refresh: string;
+  user: AuthUserApiResponse;
+  public_key: string;
+  encrypted_private_key: string;
+  private_key_nonce: string;
+}
+
+/** Request payload for `POST /auth/refresh`. */
+export interface RefreshRequestPayload {
+  refresh: string;
+}
+
+/** `200 OK` response from `POST /auth/refresh`. */
+export interface RefreshApiResponse {
+  access: string;
+  refresh: string;
+}
+
+/** Request payload for `POST /auth/logout`. */
+export interface LogoutRequestPayload {
+  refresh: string;
+}
+
+/** `200 OK` response from `GET /users/<id>/public-key`. */
+export interface UserPublicKeyApiResponse {
+  id: number;
+  username: string;
+  public_key: string;
+}

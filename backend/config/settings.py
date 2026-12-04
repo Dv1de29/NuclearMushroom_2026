@@ -11,7 +11,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
+from datetime import timedelta
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,6 +37,24 @@ SECRET_KEY = os.environ.get(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
+# Strictly separate 256-bit+ signing key for HS256 JWT tokens.
+_RUNNING_TESTS = (
+    any(arg in sys.argv for arg in ('test', 'pytest'))
+    or 'PYTEST_CURRENT_TEST' in os.environ
+)
+JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
+if not JWT_SIGNING_KEY:
+    if DEBUG or _RUNNING_TESTS:
+        JWT_SIGNING_KEY = 'dev-only-jwt-signing-key-change-me-in-production-256bit'
+    else:
+        raise ImproperlyConfigured(
+            'JWT_SIGNING_KEY environment variable must be set when DEBUG is False.'
+        )
+if JWT_SIGNING_KEY == SECRET_KEY:
+    raise ImproperlyConfigured('JWT_SIGNING_KEY must be distinct from SECRET_KEY.')
+if len(JWT_SIGNING_KEY.encode('utf-8')) < 32:
+    raise ImproperlyConfigured('JWT_SIGNING_KEY must be at least 32 bytes (256 bits).')
+
 # '*' in debug so a phone on the same Wi-Fi can reach the dev server by LAN IP.
 ALLOWED_HOSTS = os.environ.get(
     'DJANGO_ALLOWED_HOSTS', '*' if DEBUG else 'localhost'
@@ -53,8 +75,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
+    'accounts',
     'api',
 ]
+
+AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -106,6 +133,43 @@ DATABASES = {
     }
 }
 
+
+# Password hashing — Argon2id first for hashing client-derived auth_secret.
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
+    'django.contrib.auth.hashers.ScryptPasswordHasher',
+]
+
+# Django REST Framework defaults & Caddy-aware proxy throttling.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'NUM_PROXIES': int(os.environ.get('DRF_NUM_PROXIES', '1')),
+    'DEFAULT_THROTTLE_RATES': {
+        'auth_register': '10/min',
+        'auth_login': '10/min',
+        'auth_refresh': '20/min',
+    },
+    'EXCEPTION_HANDLER': 'accounts.exceptions.audit_exception_handler',
+}
+
+# SimpleJWT — HS256 with dedicated signing key and refresh rotation + blacklisting.
+SIMPLE_JWT = {
+    'ALGORITHM': 'HS256',
+    'SIGNING_KEY': JWT_SIGNING_KEY,
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
