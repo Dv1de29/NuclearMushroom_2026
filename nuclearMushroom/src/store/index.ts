@@ -13,9 +13,11 @@ import {
 
 import { settingsReducer } from './settings/settings.slice';
 import { reduxPersistStorage } from './storage';
+import { userReducer } from './user/user.slice';
 
 const rootReducer = combineReducers({
   settings: settingsReducer,
+  user: userReducer,
 });
 
 const persistedReducer = persistReducer(
@@ -23,8 +25,8 @@ const persistedReducer = persistReducer(
     key: 'root',
     version: 1,
     storage: reduxPersistStorage,
-    // Only user configuration survives a restart; server data should be refetched.
-    whitelist: ['settings'],
+    // Saved on the phone so they survive a restart. Other server data should be refetched.
+    whitelist: ['settings', 'user'],
   },
   rootReducer,
 );

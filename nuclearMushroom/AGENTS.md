@@ -26,7 +26,20 @@ Run lint and typecheck before declaring any task done.
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Every file in `src/app/` is a route, and `_layout.tsx` files define navigators.
-- **Route files stay thin.** A route file only creates the route: it reads URL params with `useLocalSearchParams`, adds route-level wrappers if needed, and renders a page. The screen itself lives in `src/pages/<page-name>/<PageName>Page.tsx`, with its page-only components in `src/pages/<page-name>/components/`. Same pattern as the Dilemmo app in smartheads/mobile-apps (`app/` → `page-components/`).
+- **Route files stay thin.** A route file only creates the route: it reads URL params with `useLocalSearchParams`, adds route-level wrappers if needed, and renders a page. Same pattern as the Dilemmo app in smartheads/mobile-apps (`app/` → `page-components/`).
+- **Page folders.** Each page has its own folder in `src/pages/`:
+
+  ```
+  src/pages/profile/
+  ├── ProfilePage.tsx              # the screen
+  ├── components/                  # components only this page uses
+  │   └── profile-header/
+  │       ├── ProfileHeader.tsx
+  │       └── styles.ts
+  └── assets/                      # images and other files only this page uses
+  ```
+
+  Folders are kebab-case, component files PascalCase. A component needed by more than one page moves to `src/ui-components/`.
 
   ```tsx
   // src/app/settings.tsx → route /settings
@@ -41,6 +54,14 @@ Run lint and typecheck before declaring any task done.
 - Keep non-route code (pages, components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
+
+## Reusable UI components
+
+- Components reused across pages live in `src/ui-components/<component-name>/` (`ComponentName.tsx`, `styles.ts`, `index.ts`) and are exported from `src/ui-components/index.ts`. Import them as `import { ElevatedButton } from '@/ui-components';`.
+- Read colors from `useColors()` (semantic tokens in `src/theme/colors.ts`), never hard-coded per mode, so they follow the light/dark setting.
+- Components here are modeled on monk-ui in smartheads/mobile-apps (`packages/monk-ui/components/`). Check the monk-ui version before building a new one.
+- A component used by one page only belongs in that page's `components/` folder instead.
+- **Icons:** use Lucide (`lucide-react-native`, icon list at https://lucide.dev/icons). Don't use `expo-symbols`, image icons or other icon sets. Color icons from `useColors()`: `<House color={colors.text.primary} size={24} />`. Components that show an icon take either a `LucideIcon` component or a `(color) => ReactNode` function, so the component can supply the color.
 
 ## Building with EAS
 
