@@ -1,4 +1,5 @@
 import base64
+import io
 import json
 import os
 from datetime import date
@@ -7,6 +8,8 @@ import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import override_settings
 from rest_framework import serializers as drf_serializers
 from rest_framework.test import APITestCase
@@ -744,3 +747,25 @@ class AccountsAuthTestCase(APITestCase):
         self.assertEqual(set(a_xy.children.values_list('pk', flat=True)), {a_yz.pk, a_yt.pk})
         self.assertEqual(task.keys.count(), 2)
         self.assertTrue(verify_audit_chain())
+
+    def test_verify_audit_chain_management_command_valid_and_tampered(self):
+        payload = _register_payload(email='cli@example.com', username='cliuser')
+        reg = self.client.post('/auth/register', payload, format='json')
+        self.assertEqual(reg.status_code, 201)
+
+        out = io.StringIO()
+        err = io.StringIO()
+        call_command('verify_audit_chain', stdout=out, stderr=err)
+        self.assertIn('VALID', out.getvalue())
+        self.assertIn(str(AuditLog.objects.count()), out.getvalue())
+        self.assertEqual(err.getvalue(), '')
+
+        # Tamper with an existing AuditLog entry -> command must report TAMPERED and raise CommandError (exit 1)
+        first = AuditLog.objects.order_by('id').first()
+        AuditLog.objects.filter(pk=first.pk).update(details={'email': 'tampered@evil.com'})
+
+        out_tampered = io.StringIO()
+        err_tampered = io.StringIO()
+        with self.assertRaises(CommandError):
+            call_command('verify_audit_chain', stdout=out_tampered, stderr=err_tampered)
+        self.assertIn('TAMPERED', err_tampered.getvalue())

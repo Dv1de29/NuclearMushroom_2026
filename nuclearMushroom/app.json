@@ -37,6 +37,12 @@
         {
           "certPath": "./certs/caddy-root.crt"
         }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
       ]
     ],
     "experiments": {

@@ -10,6 +10,7 @@ import { ApiError } from '@/services/api/api-error';
 import type { AuthUserApiResponse } from '@/services/api/api.types';
 import { loginAccount, logoutAccount, registerAccount } from '@/services/api/auth.api';
 import type { AppThunk } from '@/store';
+import { clearTasks } from '@/store/tasks/tasks.slice';
 import { fetchTasks } from '@/store/tasks/tasks.thunks';
 import { teamsCleared } from '@/store/teams/teams.slice';
 import { fetchTeams } from '@/store/teams/teams.thunks';
@@ -86,6 +87,7 @@ export const hydrateAuthSession = (): AppThunk<Promise<boolean>> => async (dispa
       await secureSessionStorage.clearSession();
       dispatch(clearAuthSession());
       dispatch(clearUser());
+      dispatch(clearTasks());
       dispatch(teamsCleared());
       return false;
     }
@@ -110,6 +112,7 @@ export const hydrateAuthSession = (): AppThunk<Promise<boolean>> => async (dispa
   } catch {
     dispatch(clearAuthSession());
     dispatch(clearUser());
+    dispatch(clearTasks());
     dispatch(teamsCleared());
     return false;
   }
@@ -276,6 +279,7 @@ export const logoutUserThunk = (): AppThunk<Promise<void>> => async (dispatch, g
   await localAuditLogger.log('LOGOUT', { actorEmail });
   dispatch(clearAuthSession());
   dispatch(clearUser());
+  dispatch(clearTasks());
   dispatch(teamsCleared());
 };
 
@@ -283,5 +287,6 @@ export const logoutUserThunk = (): AppThunk<Promise<void>> => async (dispatch, g
 export const handleSessionExpiredThunk = (): AppThunk => (dispatch) => {
   dispatch(clearAuthSession());
   dispatch(clearUser());
+  dispatch(clearTasks());
   dispatch(teamsCleared());
 };
