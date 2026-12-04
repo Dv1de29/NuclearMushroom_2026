@@ -7,7 +7,8 @@ encrypted in that file, so this command never sees them: log in from the app
 (any demo user, password DemoPass123!) to read them.
 
 Safe to run more than once: if the demo users already exist it does nothing.
-To start over, delete the database file and run `migrate` again.
+`seed_demo --reset` empties the whole database first (every user, team, task and
+log, not only the demo ones), then loads the demo data again.
 """
 
 import json
@@ -15,6 +16,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -38,11 +40,22 @@ DEMO_PASSWORD = 'DemoPass123!'
 class Command(BaseCommand):
     help = 'Load demo users, teams and end-to-end encrypted tasks.'
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--reset',
+            action='store_true',
+            help='Delete ALL data in the database first, then load the demo data.',
+        )
+
     def handle(self, *args, **options):
         try:
             seed = json.loads(SEED_FILE.read_text(encoding='utf-8'))
         except FileNotFoundError as exc:
             raise CommandError(f'Seed file not found: {SEED_FILE}') from exc
+
+        if options['reset']:
+            call_command('flush', interactive=False, verbosity=0)
+            self.stdout.write('Emptied the database.')
 
         User = get_user_model()
         emails = [user['email'] for user in seed['users']]
@@ -98,9 +111,15 @@ class Command(BaseCommand):
             log_audit_event(
                 action=AuditLog.Action.TEAM_CREATED, actor=owner, details={'team_id': team.id}
             )
-            for username in record['members']:
+            for item in record['members']:
+                # Format 1 listed usernames only; format 2 adds each member's role.
+                username, role = (
+                    (item, TeamMembership.Role.MEMBER_1)
+                    if isinstance(item, str)
+                    else (item['user'], item['role'])
+                )
                 member = users[username]
-                TeamMembership.objects.create(team=team, user=member)
+                TeamMembership.objects.create(team=team, user=member, role=role)
                 log_audit_event(
                     action=AuditLog.Action.TEAM_MEMBER_ADDED,
                     actor=owner,
@@ -111,6 +130,12 @@ class Command(BaseCommand):
 
     def _load_task(self, record, users, teams):
         today = timezone.localdate()
+        now = timezone.now()
+
+        def when(hours):
+            """A moment `hours` from now (negative = past), or now when the seed has none."""
+            return now + timedelta(hours=hours) if hours is not None else now
+
         completed_by = users.get(record['completed_by']) if record['completed_by'] else None
         task = Task.objects.create(
             team=teams[record['team']],
@@ -123,8 +148,11 @@ class Command(BaseCommand):
             status=record['status'],
             delegation_count=record['delegation_count'],
             completed_by=completed_by,
-            completed_at=timezone.now() if completed_by else None,
+            completed_at=when(record.get('completed_at_hours')) if completed_by else None,
         )
+        # `created_at` is set on insert, so it's backdated with an update.
+        created_at = when(record.get('created_at_hours'))
+        Task.objects.filter(pk=task.pk).update(created_at=created_at, updated_at=created_at)
         TaskKey.objects.bulk_create(
             TaskKey(
                 task=task,
@@ -139,34 +167,39 @@ class Command(BaseCommand):
         # Rows point at earlier rows (`parent` is an index into the list).
         rows = []
         for item in record['assignments']:
-            rows.append(TaskAssignment.objects.create(
+            row = TaskAssignment.objects.create(
                 task=task,
                 assigned_by=users[item['assigned_by']] if item['assigned_by'] else None,
                 assignee=users[item['assignee']],
                 parent=rows[item['parent']] if item['parent'] is not None else None,
                 via_team=teams[item['via_team']] if item['via_team'] else None,
                 state=item['state'],
-            ))
+            )
+            at = when(item.get('at_hours'))
+            TaskAssignment.objects.filter(pk=row.pk).update(created_at=at, updated_at=at)
+            rows.append(row)
 
         for item in record['logs']:
             details = dict(item['details'])
             if 'via_team' in details:
                 details['via_team'] = teams[details['via_team']].id
-            TaskLog.objects.create(
+            log = TaskLog.objects.create(
                 task=task,
                 actor=users[item['actor']],
                 event=item['event'],
                 target_user=users[item['target_user']] if item['target_user'] else None,
                 details=details,
             )
+            TaskLog.objects.filter(pk=log.pk).update(created_at=when(item.get('at_hours')))
 
-        Notification.objects.bulk_create(
-            Notification(
+        for item in record['notifications']:
+            notification = Notification.objects.create(
                 task=task,
                 user=users[item['user']],
                 type=item['type'],
                 actor=users[item['actor']],
                 is_read=item['is_read'],
             )
-            for item in record['notifications']
-        )
+            Notification.objects.filter(pk=notification.pk).update(
+                created_at=when(item.get('at_hours'))
+            )

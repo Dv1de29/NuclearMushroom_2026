@@ -27,35 +27,81 @@ const DEMO_PASSWORD = 'DemoPass123!';
 
 // ---- Demo story -----------------------------------------------------------
 
+// `role` is the job title shown on the profile.
 const USERS = [
-  { email: 'alice@example.com', username: 'alice', role: 'Team lead' },
+  { email: 'alice@example.com', username: 'alice', role: 'Engineering manager' },
   { email: 'bob@example.com', username: 'bob', role: 'Backend developer' },
   { email: 'carol@example.com', username: 'carol', role: 'QA engineer' },
   { email: 'dave@example.com', username: 'dave', role: 'Security engineer' },
-  { email: 'erin@example.com', username: 'erin', role: 'Designer' },
+  { email: 'erin@example.com', username: 'erin', role: 'Product designer' },
+  { email: 'frank@example.com', username: 'frank', role: 'Mobile developer' },
+  { email: 'grace@example.com', username: 'grace', role: 'Mobile lead' },
+  { email: 'heidi@example.com', username: 'heidi', role: 'Test automation engineer' },
+  { email: 'ivan@example.com', username: 'ivan', role: 'UX researcher' },
+  { email: 'judy@example.com', username: 'judy', role: 'UI designer' },
+  { email: 'kevin@example.com', username: 'kevin', role: 'Cryptography engineer' },
+  { email: 'laura@example.com', username: 'laura', role: 'DevOps engineer' },
+  { email: 'mike@example.com', username: 'mike', role: 'Junior developer' },
+  { email: 'nina@example.com', username: 'nina', role: 'Android developer' },
+  // In no team yet: shows the "not in a team" state and adding someone to a team.
+  { email: 'oscar@example.com', username: 'oscar', role: 'New hire' },
 ];
 
+// Team roles (TeamMembership.Role): the owner is 1; members are [username, role] with
+// 2 = team lead, 3..6 = member 1..4. You can only delegate to someone whose role number
+// in the task's team is the same as yours or bigger.
+// A user's own team (where their new tasks go) is the first one they joined, in this order.
 const TEAMS = [
-  { name: 'Platform', owner: 'alice', members: ['bob', 'carol', 'dave', 'erin'] },
-  { name: 'QA Squad', owner: 'bob', members: ['carol', 'dave'] },
-  { name: 'Design', owner: 'erin', members: ['alice', 'carol'] },
+  {
+    name: 'Platform',
+    owner: 'alice',
+    members: [['bob', 2], ['laura', 3], ['carol', 3], ['dave', 3], ['frank', 4], ['erin', 4], ['mike', 6]],
+  },
+  // Every member is also in Platform, so Platform tasks can be handed to this group.
+  { name: 'QA Squad', owner: 'bob', members: [['carol', 2], ['dave', 3], ['mike', 5]] },
+  {
+    name: 'Design',
+    owner: 'erin',
+    members: [['ivan', 2], ['judy', 3], ['alice', 3], ['carol', 4]],
+  },
+  {
+    name: 'Security',
+    owner: 'dave',
+    members: [['kevin', 2], ['laura', 3], ['bob', 3], ['mike', 4]],
+  },
+  {
+    name: 'Mobile',
+    owner: 'grace',
+    members: [['nina', 2], ['frank', 3], ['judy', 3], ['heidi', 4], ['ivan', 5]],
+  },
 ];
 
-// `assign`: the people given the task when it was created.
-// `delegate`: hand-offs in order. `to` is one person or, with `group`, every
-// member of that team. Each entry counts as one delegation (max 3).
-// `done_by`: who completed it.
+// `start` / `end`: days from the day you seed (negative = past). `end` is the deadline.
+// `assign`: the people given the task when it was created (none: the creator keeps it).
+// `delegate`: hand-offs in order, each one delegation (max 3). `to` is a person or a list
+//   of people (a branch); `group` hands it to every member of that team instead.
+// `started_by`: who moved it to In progress (default: the newest holder).
+// `edited_by`: someone who edited the title/description (an "updated" event).
+// `review_by`: who asked for review (notifies the owner). `done_by`: who completed it
+//   (notifies everyone in its chain).
 const TASKS = [
+  // ---- Platform -----------------------------------------------------------
   {
-    // The brief's example: X -> Y -> Z and T, then Z hands off once more.
+    // The brief's example through a group: alice -> bob -> QA Squad, then carol -> erin.
     title: 'Harden the TLS setup for the demo',
-    description: 'Check Caddy serves TLS 1.3 only on 443 and the app pins the local root certificate.',
+    description: 'Check Caddy serves TLS 1.3 only on 443 and the app trusts only the local root certificate.',
     team: 'Platform', by: 'alice', priority: 'high', status: 'in-progress', start: -2, end: 3,
     assign: ['bob'],
-    delegate: [
-      { from: 'bob', group: 'QA Squad' },
-      { from: 'carol', to: 'erin' },
-    ],
+    delegate: [{ from: 'bob', group: 'QA Squad' }, { from: 'carol', to: 'erin' }],
+    started_by: 'dave',
+  },
+  {
+    title: 'Prepare the presentation deck',
+    description: 'Ten slides: problem, architecture, E2EE, delegation rules, live demo, audit logs.',
+    team: 'Platform', by: 'alice', priority: 'high', status: 'in-progress', start: -1, end: 1,
+    assign: ['bob'],
+    delegate: [{ from: 'bob', to: ['laura', 'erin'] }, { from: 'erin', to: 'mike' }],
+    edited_by: 'alice',
   },
   {
     title: 'Write the audit log tamper demo',
@@ -66,29 +112,33 @@ const TASKS = [
     done_by: 'dave',
   },
   {
-    title: 'Design the delegation chain card',
-    description: 'Draw who handed the task to whom above each card, with branches for groups.',
-    team: 'Design', by: 'erin', priority: 'medium', status: 'in-review', start: -3, end: 2,
-    assign: ['alice', 'carol'],
-    review_by: 'alice',
+    // Done deep in a branch: everyone up the chain gets a "completed" notification.
+    title: 'Move SQLite to WAL mode',
+    description: 'Enable WAL, keep the database on the Docker volume and test two writers at once.',
+    team: 'Platform', by: 'alice', priority: 'medium', status: 'done', start: -9, end: -6,
+    assign: ['laura'],
+    delegate: [{ from: 'laura', to: ['frank', 'mike'] }],
+    done_by: 'frank',
   },
   {
-    // Uses all 3 delegations, so it can't be handed off again.
-    title: 'Rotate the JWT signing key',
-    description: 'Generate a new 256-bit key, update .env and confirm old tokens are rejected.',
-    team: 'Platform', by: 'dave', priority: 'high', status: 'in-progress', start: -1, end: 4,
+    title: 'Write API docs for task delegation',
+    description: 'Document POST /task/delegate/ and GET /users/canDelegate/ with example requests.',
+    team: 'Platform', by: 'bob', priority: 'low', status: 'in-review', start: -4, end: 0,
+    assign: ['frank'],
+    delegate: [{ from: 'frank', to: 'mike' }],
+    review_by: 'mike',
+  },
+  {
+    title: 'Onboard oscar',
+    description: 'Add oscar@example.com to Platform from the team screen and walk them through the app.',
+    team: 'Platform', by: 'alice', priority: 'medium', status: 'todo', start: 0, end: 1,
     assign: ['bob'],
-    delegate: [
-      { from: 'bob', to: 'alice' },
-      { from: 'alice', to: 'carol' },
-      { from: 'carol', to: 'erin' },
-    ],
   },
   {
-    title: 'Fix the flaky login test',
-    description: 'The refresh-rotation test fails about once in ten runs on CI.',
-    team: 'QA Squad', by: 'bob', priority: 'high', status: 'in-progress', start: -4, end: -1,
-    assign: ['carol'],
+    title: 'Add health checks to docker compose',
+    description: 'Caddy should wait until Django answers /api/health/ before taking traffic.',
+    team: 'Platform', by: 'laura', priority: 'medium', status: 'todo', start: 0, end: 2,
+    assign: ['mike'],
   },
   {
     title: 'Record the 3-minute pitch video',
@@ -97,11 +147,153 @@ const TASKS = [
     assign: ['erin'],
   },
   {
+    title: 'Plan the next sprint',
+    description: 'Collect feedback from the judges and pick the three biggest improvements.',
+    team: 'Platform', by: 'alice', priority: 'low', status: 'todo', start: 14, end: 20,
+  },
+
+  // ---- QA Squad -----------------------------------------------------------
+  {
+    title: 'Load-test the delegate endpoint',
+    description: '200 parallel hand-offs of one task: the 3-delegation limit must never be passed.',
+    team: 'QA Squad', by: 'bob', priority: 'high', status: 'in-review', start: -3, end: 1,
+    assign: ['carol'],
+    delegate: [{ from: 'carol', to: ['dave', 'mike'] }],
+    review_by: 'dave',
+  },
+  {
+    title: 'Fix the flaky login test',
+    description: 'The refresh-rotation test fails about once in ten runs on CI.',
+    team: 'QA Squad', by: 'bob', priority: 'high', status: 'in-progress', start: -4, end: -1,
+    assign: ['carol'],
+  },
+  {
+    // The creator kept it, then passed it on: the chain starts at the owner's own step.
+    title: 'Regression tests for the delegation rules',
+    description: 'No loops, no one receives a task twice, max 3 delegations, roles respected.',
+    team: 'QA Squad', by: 'carol', priority: 'medium', status: 'in-progress', start: -2, end: 2,
+    delegate: [{ from: 'carol', to: 'dave' }, { from: 'dave', to: 'mike' }],
+  },
+
+  // ---- Security -----------------------------------------------------------
+  {
+    // Uses all 3 delegations, so it can't be handed off again.
+    title: 'Rotate the JWT signing key',
+    description: 'Generate a new 256-bit key, update .env and confirm old tokens are rejected.',
+    team: 'Security', by: 'dave', priority: 'high', status: 'in-progress', start: -1, end: 4,
+    assign: ['kevin'],
+    delegate: [{ from: 'kevin', to: 'laura' }, { from: 'laura', to: 'bob' }, { from: 'bob', to: 'mike' }],
+  },
+  {
+    title: 'Review the E2EE crypto module',
+    description: 'XChaCha20-Poly1305 for content, X25519 key wrapping, Argon2id for the password.',
+    team: 'Security', by: 'dave', priority: 'high', status: 'done', start: -10, end: -7,
+    assign: ['kevin'],
+    delegate: [{ from: 'kevin', to: ['laura', 'bob'] }],
+    done_by: 'laura',
+  },
+  {
+    title: 'Threat model the key backup flow',
+    description: 'What an attacker with the database, but not the password, can and cannot learn.',
+    team: 'Security', by: 'kevin', priority: 'medium', status: 'in-progress', start: -6, end: 2,
+    delegate: [{ from: 'kevin', to: ['laura', 'bob'] }, { from: 'laura', to: 'mike' }],
+  },
+  {
+    // Two people at once from the start: the chain branches at the owner.
+    title: 'Pen-test refresh token rotation',
+    description: 'Replay an old refresh token after rotation; the whole family must be revoked.',
+    team: 'Security', by: 'dave', priority: 'high', status: 'todo', start: 2, end: 6,
+    assign: ['kevin', 'laura'],
+  },
+  {
+    title: 'Rate-limit the login endpoint',
+    description: 'Five failed logins per minute per IP, then 429 with Retry-After.',
+    team: 'Security', by: 'kevin', priority: 'high', status: 'todo', start: 1, end: 3,
+    assign: ['laura'],
+  },
+  {
+    // Overdue and not started.
+    title: 'Renew the demo certificate',
+    description: "Caddy's local CA expires soon; export the new root and rebuild the app.",
+    team: 'Security', by: 'laura', priority: 'medium', status: 'todo', start: -6, end: -2,
+    assign: ['mike'],
+  },
+
+  // ---- Mobile -------------------------------------------------------------
+  {
+    title: 'Encrypt the local SQLite database',
+    description: 'SQLCipher with a key kept in the Android Keystore; never written to disk in clear.',
+    team: 'Mobile', by: 'grace', priority: 'high', status: 'in-progress', start: -2, end: 5,
+    assign: ['nina'],
+    delegate: [{ from: 'nina', to: 'frank' }, { from: 'frank', to: 'heidi' }],
+  },
+  {
+    title: 'Build the notifications screen',
+    description: 'List assigned, review and completed notifications; mark them read on open.',
+    team: 'Mobile', by: 'grace', priority: 'medium', status: 'done', start: -8, end: -3,
+    assign: ['nina', 'frank'],
+    delegate: [{ from: 'nina', to: 'judy' }],
+    done_by: 'judy',
+  },
+  {
+    // Kept and finished by its creator: a one-person chain.
+    title: 'Android back button closes drawers',
+    description: 'The delegate drawer should close on back instead of leaving the task page.',
+    team: 'Mobile', by: 'frank', priority: 'low', status: 'done', start: -3, end: -2,
+    done_by: 'frank',
+  },
+  {
+    title: 'Offline queue for task edits',
+    description: 'Keep encrypted edits made offline and send them when the connection is back.',
+    team: 'Mobile', by: 'nina', priority: 'medium', status: 'todo', start: 3, end: 10,
+    assign: ['frank'],
+  },
+  {
+    title: 'Accessibility pass on Android',
+    description: 'TalkBack labels on every button, 48dp touch targets, contrast in dark mode.',
+    team: 'Mobile', by: 'grace', priority: 'medium', status: 'todo', start: 10, end: 24,
+    assign: ['nina', 'ivan'],
+  },
+
+  // ---- Design -------------------------------------------------------------
+  {
+    title: 'Design the delegation chain card',
+    description: 'Draw who handed the task to whom above each card, with branches for groups.',
+    team: 'Design', by: 'erin', priority: 'medium', status: 'in-review', start: -3, end: 2,
+    assign: ['alice', 'carol'],
+    review_by: 'alice',
+  },
+  {
+    title: 'Dark mode contrast audit',
+    description: 'Every text and icon color must pass WCAG AA on both surfaces.',
+    team: 'Design', by: 'erin', priority: 'medium', status: 'in-progress', start: -1, end: 3,
+    assign: ['ivan'],
+    delegate: [{ from: 'ivan', to: ['judy', 'carol'] }],
+    started_by: 'judy',
+  },
+  {
+    title: 'Usability test with five students',
+    description: 'Can they delegate a task and find who completed it, without help?',
+    team: 'Design', by: 'ivan', priority: 'low', status: 'todo', start: 4, end: 12,
+    assign: ['judy'],
+  },
+  {
+    title: 'Icon set for task priorities',
+    description: 'High, medium and low, readable at 16px in both themes.',
+    team: 'Design', by: 'judy', priority: 'low', status: 'done', start: -12, end: -9,
+    assign: ['carol'],
+    done_by: 'carol',
+  },
+  {
+    // Kept private by its creator.
     title: 'Order pizza for the night shift',
     description: 'Two vegetarian, one pepperoni. Nobody else needs to see this one.',
     team: 'Design', by: 'carol', priority: 'low', status: 'todo', start: 0, end: 0,
   },
 ];
+
+// Notifications older than this are already read; newer ones show as unread.
+const UNREAD_WITHIN_HOURS = 36;
 
 // ---- Crypto, same contract as the app -------------------------------------
 
@@ -149,14 +341,44 @@ function wrapKey(taskKey, fromUser, toUser) {
 
 // ---- Build ----------------------------------------------------------------
 
+const MAX_DELEGATIONS = 3;
 const people = Object.fromEntries(USERS.map((u) => [u.username, makeUser(u)]));
-const teamMembers = Object.fromEntries(TEAMS.map((t) => [t.name, [t.owner, ...t.members]]));
+const teamRoles = Object.fromEntries(
+  TEAMS.map((t) => [t.name, Object.fromEntries([[t.owner, 1], ...t.members])]),
+);
+const teamMembers = Object.fromEntries(TEAMS.map((t) => [t.name, Object.keys(teamRoles[t.name])]));
+
+/**
+ * When the task was created, in hours from the moment you seed (negative = past), and
+ * by when its story has played out. Its events are spread evenly between the two.
+ */
+function storyWindow(spec) {
+  const created = spec.start <= 0 ? -(-spec.start * 24 + 30) : -20;
+  // A finished task finished before its deadline; anything else ends a little before now.
+  const last = spec.status === 'done' && spec.end < 0 ? spec.end * 24 + 6 : -0.5;
+  return { created, last: Math.max(last, created + 1) };
+}
 
 function buildTask(spec) {
+  const fail = (message) => { throw new Error(`${spec.title}: ${message}`); };
+  const roles = teamRoles[spec.team] ?? fail(`no team ${spec.team}`);
+  if (!(spec.by in roles)) fail(`${spec.by} is not in ${spec.team}`);
+  if ((spec.delegate ?? []).length > MAX_DELEGATIONS) fail(`more than ${MAX_DELEGATIONS} delegations`);
+
   const taskKey = sodium.randombytes_buf(32);
   const nonce = sodium.randombytes_buf(24);
   const content = JSON.stringify({ title: spec.title, description: spec.description });
   const ciphertext = sodium.crypto_aead_xchacha20poly1305_ietf_encrypt(content, '', null, nonce, taskKey);
+
+  // One tick per event after creation: assignment, each delegation, start, edit, review, done.
+  const isStarted = ['in-progress', 'in-review', 'done'].includes(spec.status);
+  const ticks = 1 + (spec.delegate ?? []).length + (isStarted ? 1 : 0)
+    + (spec.edited_by ? 1 : 0) + (spec.review_by ? 1 : 0) + (spec.done_by ? 1 : 0);
+  const window = storyWindow(spec);
+  const step = (window.last - window.created) / ticks;
+  let clock = window.created;
+  const at = () => Number(clock.toFixed(2));
+  const tick = () => { clock += step; return at(); };
 
   const keys = [];
   const assignments = [];
@@ -166,54 +388,95 @@ function buildTask(spec) {
   const giveKey = (from, to) =>
     keys.push({ user: to, wrapped_by: from, ...wrapKey(taskKey, people[from], people[to]) });
 
-  const addAssignment = (from, to, parent, viaTeam, event) => {
-    if (to in holder || to === spec.by) throw new Error(`${spec.title}: ${to} already had this task`);
-    if (!teamMembers[spec.team].includes(to)) throw new Error(`${spec.title}: ${to} is not in ${spec.team}`);
+  const addAssignment = (from, to, parent, viaTeam, event, when) => {
+    if (to in holder || to === spec.by) fail(`${to} already had this task`);
+    if (!(to in roles)) fail(`${to} is not in ${spec.team}`);
+    // Same rule as GET /users/canDelegate/: only to the same role or a lower one.
+    if (event === 'delegated' && roles[to] < roles[from]) {
+      fail(`${from} (role ${roles[from]}) can't delegate to ${to} (role ${roles[to]})`);
+    }
     holder[to] = assignments.length;
-    assignments.push({ assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'working' });
+    assignments.push({
+      assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'working', at_hours: when,
+    });
     giveKey(from, to);
-    logs.push({ actor: from, event, target_user: to, details: viaTeam ? { via_team: viaTeam } : {} });
-    notifications.push({ user: to, type: 'assigned', actor: from });
+    logs.push({
+      actor: from, event, target_user: to, details: viaTeam ? { via_team: viaTeam } : {}, at_hours: when,
+    });
+    notifications.push({ user: to, type: 'assigned', actor: from, at_hours: when });
   };
 
   giveKey(spec.by, spec.by);
-  logs.push({ actor: spec.by, event: 'created', target_user: null, details: {} });
-  for (const to of spec.assign ?? []) addAssignment(spec.by, to, null, null, 'assigned');
-  if (!spec.assign?.length) {
+  logs.push({ actor: spec.by, event: 'created', target_user: null, details: {}, at_hours: at() });
+  const createdAt = at();
+  if (spec.assign?.length) {
+    const when = tick();
+    for (const to of spec.assign) addAssignment(spec.by, to, null, null, 'assigned', when);
+  } else {
     // Kept for themselves: the creator holds it (a root row with no assigner).
+    tick();
     holder[spec.by] = assignments.length;
-    assignments.push({ assigned_by: null, assignee: spec.by, parent: null, via_team: null, state: 'working' });
+    assignments.push({
+      assigned_by: null, assignee: spec.by, parent: null, via_team: null, state: 'working', at_hours: createdAt,
+    });
   }
 
-  for (const step of spec.delegate ?? []) {
-    const parent = holder[step.from];
+  for (const hop of spec.delegate ?? []) {
+    const parent = holder[hop.from];
     if (parent === undefined || assignments[parent].state === 'delegated') {
-      throw new Error(`${spec.title}: ${step.from} doesn't hold the task`);
+      fail(`${hop.from} doesn't hold the task`);
     }
-    // A group member hands off their slot, so the row keeps the group.
+    // A group member hands off their slot, so the new row keeps the group.
     const inherited = assignments[parent].via_team;
+    if (inherited && [hop.to].flat().length !== 1) fail('a group slot goes to one person only');
     assignments[parent].state = 'delegated';
-    const targets = step.group ? teamMembers[step.group].filter((u) => u !== step.from) : [step.to];
-    for (const to of targets) addAssignment(step.from, to, parent, step.group ?? inherited, 'delegated');
+    const when = tick();
+    const targets = hop.group
+      ? (teamMembers[hop.group] ?? fail(`no group ${hop.group}`)).filter((u) => u !== hop.from)
+      : [hop.to].flat();
+    for (const to of targets) addAssignment(hop.from, to, parent, hop.group ?? inherited, 'delegated', when);
   }
-  const delegationCount = (spec.delegate ?? []).length;
-  if (delegationCount > 3) throw new Error(`${spec.title}: more than 3 delegations`);
 
-  if (spec.review_by) {
-    logs.push({ actor: spec.review_by, event: 'review-requested', target_user: null, details: {} });
-    notifications.push({ user: spec.by, type: 'review-requested', actor: spec.review_by });
+  const working = assignments.filter((a) => a.state === 'working').map((a) => a.assignee);
+  const mustHold = (who, what) => {
+    if (!working.includes(who)) fail(`${who} can't ${what}: they don't hold the task`);
+  };
+  if (isStarted) {
+    const startedBy = spec.started_by ?? working[working.length - 1];
+    mustHold(startedBy, 'start it');
+    logs.push({ actor: startedBy, event: 'started', target_user: null, details: {}, at_hours: tick() });
   }
+  if (spec.edited_by) {
+    logs.push({
+      actor: spec.edited_by, event: 'updated', target_user: null, details: { fields: ['content'] }, at_hours: tick(),
+    });
+  }
+  if (spec.review_by) {
+    mustHold(spec.review_by, 'ask for review');
+    const when = tick();
+    logs.push({ actor: spec.review_by, event: 'review-requested', target_user: null, details: {}, at_hours: when });
+    if (spec.review_by !== spec.by) {
+      notifications.push({ user: spec.by, type: 'review-requested', actor: spec.review_by, at_hours: when });
+    }
+  }
+  let completedAt = null;
   if (spec.done_by) {
-    logs.push({ actor: spec.done_by, event: 'completed', target_user: null, details: {} });
+    if (spec.status !== 'done') fail('done_by needs status done');
+    mustHold(spec.done_by, 'complete it');
+    completedAt = tick();
+    logs.push({ actor: spec.done_by, event: 'completed', target_user: null, details: {}, at_hours: completedAt });
     // Everyone involved hears about it, except the person who finished it.
     const involved = new Set([spec.by, ...assignments.flatMap((a) => [a.assigned_by, a.assignee])]);
     involved.delete(null);
     involved.delete(spec.done_by);
-    for (const user of involved) notifications.push({ user, type: 'completed', actor: spec.done_by });
+    for (const user of involved) {
+      notifications.push({ user, type: 'completed', actor: spec.done_by, at_hours: completedAt });
+    }
+  } else if (spec.status === 'done') {
+    fail('status done needs done_by');
   }
 
-  // Older notifications are read; only the last couple of the story stay unread.
-  notifications.forEach((n, i) => { n.is_read = i < notifications.length - 2; });
+  for (const n of notifications) n.is_read = n.at_hours < -UNREAD_WITHIN_HOURS;
 
   return {
     team: spec.team,
@@ -225,7 +488,9 @@ function buildTask(spec) {
     priority: spec.priority,
     status: spec.status,
     completed_by: spec.done_by ?? null,
-    delegation_count: delegationCount,
+    completed_at_hours: completedAt,
+    created_at_hours: createdAt,
+    delegation_count: (spec.delegate ?? []).length,
     keys,
     assignments,
     logs,
@@ -234,11 +499,16 @@ function buildTask(spec) {
 }
 
 const seed = {
-  format: 1,
+  format: 2,
   note: 'Generated by generate_demo_seed.mjs. Task titles and descriptions are encrypted; '
-    + 'log in from the app to read them. Dates are offsets in days from the day you seed.',
+    + 'log in from the app to read them. Dates are offsets in days, and *_hours / at_hours '
+    + 'offsets in hours, from the moment you seed.',
   users: Object.values(people).map((p) => p.record),
-  teams: TEAMS,
+  teams: TEAMS.map((t) => ({
+    name: t.name,
+    owner: t.owner,
+    members: t.members.map(([user, role]) => ({ user, role })),
+  })),
   tasks: TASKS.map(buildTask),
 };
 

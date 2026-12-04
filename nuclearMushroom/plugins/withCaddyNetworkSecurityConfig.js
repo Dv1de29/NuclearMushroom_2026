@@ -96,6 +96,24 @@ function withCaddyNetworkSecurityConfig(config, props = {}) {
         'utf8',
       );
 
+      // Debug builds load their JavaScript from Metro over plain http (port 8081), which
+      // the strict config above blocks. Android uses src/debug/res over src/main/res in
+      // debug builds, so only they get cleartext; release builds stay HTTPS-only.
+      const debugXmlDir = path.join(
+        modConfig.modRequest.platformProjectRoot,
+        'app',
+        'src',
+        'debug',
+        'res',
+        'xml',
+      );
+      fs.mkdirSync(debugXmlDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(debugXmlDir, `${NETWORK_SECURITY_CONFIG_NAME}.xml`),
+        buildNetworkSecurityConfigXml({ allowLocalCleartext: true }),
+        'utf8',
+      );
+
       console.log(
         `[withCaddyNetworkSecurityConfig] Installed Caddy CA from "${certRelativePath}" into Android network_security_config.`,
       );

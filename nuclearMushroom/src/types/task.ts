@@ -32,6 +32,30 @@ export interface TaskPerson {
   publicKey?: string;
 }
 
+/** The most times a task can be handed on (`Task.MAX_DELEGATIONS` on the server). */
+export const MAX_TASK_DELEGATIONS = 3;
+
+/**
+ * One step in a task's history: someone receiving it (`TaskAssignment` on the server).
+ * Linked by `parentId`, the steps form the tree of who passed the task to whom.
+ */
+export interface TaskHandoff {
+  /** Django primary key of the assignment. */
+  id: number;
+  /** Who received the task. */
+  assignee: TaskPerson;
+  /** Who gave it. Missing on the owner's own step, when they kept the task themselves. */
+  assignedBy?: TaskPerson;
+  /** The step this one was handed on from; `null` when it came straight from the owner. */
+  parentId: number | null;
+  /** `working` while they hold the task, `delegated` once they've passed it on. */
+  state: 'working' | 'delegated';
+  /** True when they got it as one member of a group hand-off. */
+  isViaGroup: boolean;
+  /** When they received it, ISO date-time. */
+  createdAt: string;
+}
+
 export interface Task {
   /** Django primary key. */
   id: number;
@@ -45,6 +69,14 @@ export interface Task {
   /** Who created the task. */
   owner: TaskPerson;
   participants: TaskPerson[];
+  /** Everyone who has received the task, oldest first; drawn as the task's history chain. */
+  handoffs: TaskHandoff[];
+  /** Hand-offs made so far, at most `MAX_TASK_DELEGATIONS` (a group hand-off counts once). */
+  delegationCount: number;
+  /** Who marked the task done, once it is. */
+  completedBy?: TaskPerson;
+  /** When it was marked done, ISO date-time. */
+  completedAt?: string;
   /**
    * First and last day of the task, ISO dates like `2026-08-25`, both included.
    * Equal for a one-day task. `endDate` is also the due date.
