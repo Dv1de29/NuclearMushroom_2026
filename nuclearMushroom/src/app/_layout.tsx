@@ -9,7 +9,8 @@ import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import LoadingPage from '@/pages/loading/LoadingPage';
-import { persistor, store } from '@/store';
+import { persistor, store, useAppSelector } from '@/store';
+import { selectIsAuthenticated } from '@/store/auth/auth.slice';
 import { semanticColors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -17,6 +18,7 @@ SplashScreen.preventAutoHideAsync();
 function ThemedApp() {
   const colorMode = useColorScheme();
   const { isReady } = useAppBootstrap();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.
@@ -37,8 +39,13 @@ function ThemedApp() {
           (modals)/ → slides up as a modal, no navbar
           app root  → full-screen page pushed over the tabs, no navbar */}
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+        <Stack.Protected guard={isAuthenticated}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(modals)" options={{ presentation: 'modal' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!isAuthenticated}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
       </Stack>
       {/* Covers the app while it gets ready underneath. */}
       {!isReady && <LoadingPage />}
