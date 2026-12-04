@@ -117,6 +117,20 @@ function fromEncryptedTask(
     participants: (task.assignments ?? [])
       .filter((link) => link.state !== 'delegated')
       .map((link) => person(link.assignee)),
+    handoffs: [...(task.assignments ?? [])]
+      .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id)
+      .map((link) => ({
+        id: link.id,
+        assignee: person(link.assignee),
+        assignedBy: link.assigned_by === null ? undefined : person(link.assigned_by),
+        parentId: link.parent,
+        state: link.state,
+        isViaGroup: link.via_team !== null,
+        createdAt: link.created_at,
+      })),
+    delegationCount: task.delegation_count,
+    completedBy: task.completed_by === null ? undefined : person(task.completed_by),
+    completedAt: task.completed_at ?? undefined,
     startDate: task.start_date,
     endDate: task.end_date,
   };

@@ -315,6 +315,7 @@ class TaskLog(models.Model):
         UPDATED = 'updated', 'Updated'
         ASSIGNED = 'assigned', 'Assigned'
         DELEGATED = 'delegated', 'Delegated'
+        STARTED = 'started', 'Started'
         REVIEW_REQUESTED = 'review-requested', 'Review requested'
         COMPLETED = 'completed', 'Completed'
 

@@ -209,6 +209,7 @@ export type TaskLogEventApi =
   | 'updated'
   | 'assigned'
   | 'delegated'
+  | 'started'
   | 'review-requested'
   | 'completed';
 
