@@ -42,6 +42,10 @@ nuclearMushroom/ios/
 nuclearMushroom/android/
 nuclearMushroom/example
 
+# Firebase: app config and the server's service-account key (sends pushes as the project)
+nuclearMushroom/google-services.json
+backend/secrets/
+
 # Django backend (backend/)
 __pycache__/
 *.py[cod]

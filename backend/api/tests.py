@@ -621,13 +621,10 @@ class TaskUpdateEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('title', response.data['task'])
 
-    def test_starting_is_logged(self):
+    def test_other_status_changes_are_logged_as_updates(self):
         self.patch({'status': 'in-progress'}, self.z)
-        self.assertTrue(
-            TaskLog.objects.filter(
-                task=self.task, actor=self.z, event=TaskLog.Event.STARTED
-            ).exists()
-        )
+        log = TaskLog.objects.get(task=self.task, event=TaskLog.Event.UPDATED)
+        self.assertEqual((log.actor, log.details), (self.z, {'fields': ['status'], 'status': 'in-progress'}))
 
     def test_review_notifies_the_creator(self):
         self.patch({'status': 'in-review'}, self.z)

@@ -8,3 +8,5 @@ media/
 .env*
 Dockerfile
 .dockerignore
+# Firebase service-account key: mounted at run time, never baked into the image
+secrets/

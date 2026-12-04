@@ -221,3 +221,16 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Push notifications (Firebase Cloud Messaging), so phones hear about tasks while the app
+# is closed. The path to the Firebase service-account key: it can send pushes as the
+# project, so it lives outside git (backend/secrets/ is ignored). Pushes are off when
+# the file isn't there, and always off in tests.
+FIREBASE_CREDENTIALS_FILE = (
+    ''
+    if _RUNNING_TESTS
+    else os.environ.get(
+        'FIREBASE_CREDENTIALS_FILE', str(BASE_DIR / 'secrets' / 'firebase-service-account.json')
+    )
+)

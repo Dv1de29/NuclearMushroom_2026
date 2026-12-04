@@ -8,6 +8,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { usePushNotifications } from '@/hooks/use-push-notifications';
 import LoadingPage from '@/pages/loading/LoadingPage';
 import { persistor, store, useAppSelector } from '@/store';
 import { selectIsAuthenticated } from '@/store/auth/auth.slice';
@@ -19,6 +20,8 @@ function ThemedApp() {
   const colorMode = useColorScheme();
   const { isReady } = useAppBootstrap();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  // Once signed in and ready, so a tapped push can open its task straight away.
+  usePushNotifications(isReady && isAuthenticated);
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.

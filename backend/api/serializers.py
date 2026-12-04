@@ -282,3 +282,9 @@ class TaskDelegateSerializer(serializers.Serializer):
                 {'keys': 'Send exactly one key for each person you delegate to.'}
             )
         return attrs
+
+
+class DeviceTokenSerializer(serializers.Serializer):
+    """`POST /devices/` and `POST /devices/unregister/`: the phone's FCM token."""
+
+    token = serializers.CharField(min_length=20, max_length=512)
