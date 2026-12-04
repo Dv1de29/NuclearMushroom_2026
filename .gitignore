@@ -1,0 +1,43 @@
+# Repo-wide ignores. Patterns without a leading slash match in any subfolder.
+
+# macOS
+.DS_Store
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# env files
+.env
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# Expo mobile app (nuclearMushroom/): generated native folders
+nuclearMushroom/ios/
+nuclearMushroom/android/
+nuclearMushroom/example
