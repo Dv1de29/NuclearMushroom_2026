@@ -78,6 +78,8 @@ SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # Application definition
 
 INSTALLED_APPS = [
+    # First, so `runserver` serves ASGI (HTTP and WebSockets) through Daphne.
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -87,6 +89,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework_simplejwt',
     'rest_framework_simplejwt.token_blacklist',
+    'channels',
     'accounts',
     'api',
 ]
@@ -235,3 +238,10 @@ FIREBASE_CREDENTIALS_FILE = (
         'FIREBASE_CREDENTIALS_FILE', str(BASE_DIR / 'secrets' / 'firebase-service-account.json')
     )
 )
+
+
+# WebSockets (Django Channels): live notifications while the app is open
+# (`ws/notifications/`, see api/consumers.py). The in-memory channel layer works within
+# one server process, which is how this app runs; several processes would need Redis.
+ASGI_APPLICATION = 'config.asgi.application'
+CHANNEL_LAYERS = {'default': {'BACKEND': 'channels.layers.InMemoryChannelLayer'}}
