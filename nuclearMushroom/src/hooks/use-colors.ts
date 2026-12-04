@@ -9,6 +9,5 @@ import { type SemanticColors, semanticColors } from '@/theme/colors';
  * <View style={{ backgroundColor: colors.surface.background }} />
  */
 export function useColors(): SemanticColors {
-  const scheme = useColorScheme();
-  return semanticColors[scheme === 'dark' ? 'dark' : 'light'];
+  return semanticColors[useColorScheme()];
 }

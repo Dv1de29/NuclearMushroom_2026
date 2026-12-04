@@ -25,7 +25,20 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Use **Expo Router** for all navigation. Every file in `src/app/` is a route, and `_layout.tsx` files define navigators.
+- **Route files stay thin.** A route file only creates the route: it reads URL params with `useLocalSearchParams`, adds route-level wrappers if needed, and renders a page. The screen itself lives in `src/pages/<page-name>/<PageName>Page.tsx`, with its page-only components in `src/pages/<page-name>/components/`. Same pattern as the Dilemmo app in smartheads/mobile-apps (`app/` → `page-components/`).
+
+  ```tsx
+  // src/app/settings.tsx → route /settings
+  import SettingsPage from '@/pages/settings/SettingsPage';
+
+  export default function SettingsRoute() {
+    return <SettingsPage />;
+  }
+  ```
+
+- Pages receive params as props, not by calling `useLocalSearchParams` themselves, so they can be rendered and tested without the router.
+- Keep non-route code (pages, components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
