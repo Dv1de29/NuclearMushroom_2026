@@ -131,3 +131,116 @@ export interface UserPublicKeyApiResponse {
   username: string;
   public_key: string;
 }
+
+/** Team membership role matching `backend/api/models.py` (`TeamMembership.Role`). */
+export type TeamRoleApi = 'owner' | 'member';
+
+/** Task assignment state matching `backend/api/models.py` (`TaskAssignment.State`). */
+export type TaskAssignmentStateApi = 'received' | 'working' | 'delegated';
+
+/** Notification type matching `backend/api/models.py` (`Notification.Type`). */
+export type NotificationTypeApi = 'assigned' | 'review-requested' | 'completed';
+
+/** Task activity event matching `backend/api/models.py` (`TaskLog.Event`). */
+export type TaskLogEventApi =
+  | 'created'
+  | 'updated'
+  | 'assigned'
+  | 'delegated'
+  | 'started'
+  | 'review-requested'
+  | 'completed';
+
+/** Team member summary aligned with `api.models.TeamMembership`. */
+export interface TeamMemberApiResponse {
+  id: number;
+  username: string;
+  email: string;
+  public_key: string;
+  role: TeamRoleApi;
+  joined_at: string;
+}
+
+/** Team/group object aligned with `api.models.Team`. */
+export interface TeamApiResponse {
+  id: number;
+  name: string;
+  created_by: number;
+  created_at: string;
+  members?: TeamMemberApiResponse[];
+}
+
+/** Per-reader wrapped `TaskKey` payload sent on task creation or delegation. */
+export interface TaskKeyWritePayload {
+  user: number;
+  encrypted_key: string;
+  key_nonce: string;
+}
+
+/** Per-reader wrapped `TaskKey` returned for decrypting a task. */
+export interface TaskKeyApiResponse {
+  encrypted_key: string;
+  key_nonce: string;
+  wrapped_by: number;
+  wrapped_by_public_key?: string;
+}
+
+/** One node in a task's delegation chain (`api.models.TaskAssignment`). */
+export interface TaskAssignmentApiResponse {
+  id: number;
+  task: number;
+  assigned_by: number;
+  assignee: number;
+  via_team: number | null;
+  parent: number | null;
+  state: TaskAssignmentStateApi;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * E2EE task record matching `api.models.Task` (the server never sees plaintext
+ * `title` or `description`; decrypt `ciphertext` + `nonce` locally using `task_key`).
+ */
+export interface EncryptedTaskApiResponse {
+  id: number;
+  team: number;
+  team_name?: string;
+  created_by: number;
+  ciphertext: string;
+  nonce: string;
+  start_date: string;
+  end_date: string;
+  priority: 'low' | 'medium' | 'high';
+  status: 'todo' | 'in-progress' | 'in-review' | 'done';
+  progress: number;
+  delegation_count: number;
+  completed_by: number | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  task_key?: TaskKeyApiResponse;
+  assignments?: TaskAssignmentApiResponse[];
+}
+
+/** In-app notification aligned with `api.models.Notification` (never contains plaintext task content). */
+export interface NotificationApiResponse {
+  id: number;
+  user: number;
+  task: number;
+  type: NotificationTypeApi;
+  actor: number | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+/** Task timeline event aligned with `api.models.TaskLog` (never contains plaintext task content). */
+export interface TaskLogApiResponse {
+  id: number;
+  task: number;
+  actor: number | null;
+  event: TaskLogEventApi;
+  target_user: number | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
