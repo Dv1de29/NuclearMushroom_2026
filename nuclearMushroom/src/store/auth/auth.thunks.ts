@@ -43,6 +43,7 @@ export interface HydrateAuthResult {
   role: UserRole | null;
 }
 
+/** Converts the backend auth user payload (snake_case) into the Redux `AuthUser` shape. */
 function toAuthUser(apiUser: AuthUserApiResponse): AuthUser {
   return {
     id: apiUser.id,
@@ -56,6 +57,7 @@ function toAuthUser(apiUser: AuthUserApiResponse): AuthUser {
   };
 }
 
+/** Projects an `AuthUser` into the persisted `User` profile slice shape. */
 function toUserFromAuthUser(authUser: AuthUser, existingImageUrl = ''): User {
   return {
     id: authUser.id,
@@ -71,6 +73,7 @@ function toUserFromAuthUser(authUser: AuthUser, existingImageUrl = ''): User {
   };
 }
 
+/** Clears auth, user profile, decrypted tasks, and teams from Redux on logout or session expiry. */
 function wipeReduxSession(dispatch: Parameters<AppThunk>[0]): void {
   dispatch(clearAuthSession());
   dispatch(clearUser());
@@ -83,6 +86,7 @@ function yieldForUiPaint(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
+/** Maps API/network auth errors to concise user-facing error strings without leaking internals. */
 function formatAuthError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     if (error.isNetworkError) {

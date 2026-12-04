@@ -80,6 +80,7 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+/** Compares two byte arrays in constant time to prevent timing side-channels. */
 function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -89,6 +90,7 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+/** Overwrites sensitive key material in-place with zeros. */
 function zeroBytes(bytes: Uint8Array): void {
   bytes.fill(0);
 }
@@ -210,6 +212,7 @@ export async function generateAndEncryptKeyPair(
   }
 }
 
+/** Verifies that a decrypted 32-byte X25519 private key mathematically matches `expectedPublicKeyBytes`. */
 function verifyKeyPairMatchesPublicKey(
   privateKeyBytes: Uint8Array,
   expectedPublicKeyBytes: Uint8Array,

@@ -76,22 +76,26 @@ def validate_standard_base64_min_bytes(
 
 
 def validate_task_nonce(value: str) -> str:
+    """Validate a 24-byte Standard Base64 XChaCha20-Poly1305 task content nonce."""
     return validate_standard_base64_bytes(value, TASK_NONCE_BYTES, 'nonce')
 
 
 def validate_task_ciphertext(value: str) -> str:
+    """Validate Standard Base64 task ciphertext containing at least a 16-byte Poly1305 tag."""
     return validate_standard_base64_min_bytes(
         value, TASK_CIPHERTEXT_MIN_BYTES, 'ciphertext'
     )
 
 
 def validate_wrapped_task_key(value: str) -> str:
+    """Validate a 48-byte Standard Base64 crypto_box-wrapped 256-bit task key."""
     return validate_standard_base64_bytes(
         value, WRAPPED_TASK_KEY_BYTES, 'encrypted_key'
     )
 
 
 def validate_wrapped_task_key_nonce(value: str) -> str:
+    """Validate a 24-byte Standard Base64 crypto_box nonce for a wrapped task key."""
     return validate_standard_base64_bytes(
         value, WRAPPED_TASK_KEY_NONCE_BYTES, 'key_nonce'
     )

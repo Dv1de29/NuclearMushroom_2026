@@ -46,6 +46,7 @@ _DUMMY_ARGON2_HASH: str | None = None
 
 
 def _get_dummy_argon2_hash() -> str:
+    """Return a cached dummy Argon2id hash used for constant-time unknown-email login checks."""
     global _DUMMY_ARGON2_HASH
     if _DUMMY_ARGON2_HASH is None:
         _DUMMY_ARGON2_HASH = make_password('0' * 44)
@@ -64,6 +65,7 @@ class LoginView(APIView):
     throttle_classes = (LoginRateThrottle,)
 
     def post(self, request):
+        """Authenticate a human user with client-derived auth_secret and issue JWTs + key backup."""
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         normalized_email = serializer.validated_data['email']
@@ -127,6 +129,7 @@ class CompleteSetupView(APIView):
     throttle_classes = (PasswordChangeRateThrottle,)
 
     def post(self, request):
+        """Complete mandatory first-login password setup and persist device-generated E2EE keys."""
         user = request.user
         if not user.must_change_password:
             return Response(
@@ -195,6 +198,7 @@ class ChangePasswordView(APIView):
     throttle_classes = (PasswordChangeRateThrottle,)
 
     def post(self, request):
+        """Rotate password and re-encrypted private key backup without changing the X25519 key pair."""
         user = request.user
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -241,9 +245,11 @@ class RefreshView(APIView):
     throttle_classes = (RefreshRateThrottle,)
 
     def get_authenticate_header(self, request):
+        """Return the WWW-Authenticate Bearer challenge header for invalid refresh tokens."""
         return f'{jwt_settings.AUTH_HEADER_TYPES[0]} realm="api"'
 
     def post(self, request):
+        """Rotate a valid refresh token, blacklist the previous token, and log TOKEN_REFRESH."""
         serializer = AuditedTokenRefreshSerializer(data=request.data)
         try:
             with transaction.atomic():
@@ -271,6 +277,7 @@ class LogoutView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def post(self, request):
+        """Verify ownership of the submitted refresh token, blacklist it, and record LOGOUT."""
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         raw_refresh = serializer.validated_data['refresh']
@@ -309,6 +316,7 @@ class UserPublicKeyView(APIView):
     permission_classes = (IsActivatedUser,)
 
     def get(self, request, user_id: int):
+        """Return an activated user's X25519 public key (409 Conflict if pending E2EE setup)."""
         user = get_object_or_404(User, pk=user_id, is_active=True, is_agent=False)
         if user.must_change_password or not user.public_key:
             return Response(
@@ -327,6 +335,7 @@ class CurrentUserView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
+        """Return the authenticated caller's non-sensitive profile, rank, role, and team."""
         return Response(
             CurrentUserSerializer(request.user).data,
             status=status.HTTP_200_OK,
@@ -334,6 +343,7 @@ class CurrentUserView(APIView):
 
 
 def _admin_users_queryset():
+    """Return human users with prefetched single-team memberships ordered by role, rank, and username."""
     from api.models import TeamMembership
 
     return (
@@ -358,10 +368,12 @@ class AdminUserListCreateView(APIView):
     permission_classes = (IsAdminRole,)
 
     def get(self, request):
+        """List all human accounts for the Admin Accounts management screen."""
         users = _admin_users_queryset()
         return Response(AdminUserSerializer(users, many=True).data)
 
     def post(self, request):
+        """Provision a new unactivated shell account using an Admin-derived temporary auth_secret."""
         from api.models import TeamMembership
 
         serializer = AdminCreateUserSerializer(data=request.data)
@@ -412,6 +424,7 @@ class AdminUserDetailView(APIView):
     permission_classes = (IsAdminRole,)
 
     def patch(self, request, user_id: int):
+        """Update a user's rank, role, or single team assignment with self/last-admin safeguards."""
         from api.models import TeamMembership
 
         target = get_object_or_404(User, pk=user_id, is_agent=False)

@@ -20,6 +20,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
+        """Register CLI options for bootstrapping an initial Admin account."""
         parser.add_argument(
             '--email',
             default=os.environ.get('SEED_ADMIN_EMAIL', ''),
@@ -43,6 +44,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        """Idempotently create an unactivated Admin shell account using libsodium key derivation."""
         raw_email = (options.get('email') or '').strip()
         username = (options.get('username') or '').strip()
         password = options.get('password') or ''

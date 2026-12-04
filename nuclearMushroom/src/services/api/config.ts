@@ -13,6 +13,7 @@ import { Platform } from 'react-native';
 const API_FALLBACK_ANDROID = 'https://10.0.2.2/api';
 const API_FALLBACK_LOCAL = 'https://localhost/api';
 
+/** Resolves the Django API base URL from `EXPO_PUBLIC_API_URL` or platform defaults. */
 function resolveApiUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (configured) {

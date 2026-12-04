@@ -13,6 +13,7 @@ import { logoutUserThunk } from '@/store/auth/auth.thunks';
 import { selectCurrentUser } from '@/store/user/user.slice';
 import { ElevatedButton } from '@/ui-components';
 
+/** Shortens a Base64 X25519 public key into a readable fingerprint for display. */
 function formatKeyFingerprint(publicKey: string): string {
   if (publicKey.length <= 16) return publicKey;
   return `${publicKey.slice(0, 10)}...${publicKey.slice(-6)}`;

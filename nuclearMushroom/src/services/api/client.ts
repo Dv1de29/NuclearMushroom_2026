@@ -36,12 +36,14 @@ export interface ApiClientOptions {
 
 const PUBLIC_AUTH_PATHS = new Set(['/auth/login', '/auth/refresh']);
 
+/** Returns true for unauthenticated auth endpoints that must never receive a Bearer header. */
 function isPublicAuthPath(url: string | undefined): boolean {
   if (!url) return false;
   const pathname = url.split('?')[0].replace(/\/+$/, '');
   return PUBLIC_AUTH_PATHS.has(pathname);
 }
 
+/** Attaches an `Authorization: Bearer <token>` header to an outgoing Axios request config. */
 function setAuthorizationHeader(
   config: InternalAxiosRequestConfig,
   token: string,
@@ -57,6 +59,7 @@ function setAuthorizationHeader(
   }
 }
 
+/** Reads the current `Authorization` header from an Axios request config, if present. */
 function getAuthorizationHeader(config: InternalAxiosRequestConfig): string | null {
   if (!config.headers) return null;
   if (typeof config.headers.get === 'function') {
@@ -224,11 +227,13 @@ export function createApiClient(options: ApiClientOptions = {}): AxiosInstance {
  */
 const client = createApiClient();
 
+/** Performs a typed `GET` request through the authenticated API client. */
 export async function getRequest<T>(url: string, config?: ApiRequestConfig): Promise<T> {
   const response = await client.get<T>(url, config);
   return response.data;
 }
 
+/** Performs a typed `POST` request through the authenticated API client. */
 export async function postRequest<T, D = unknown>(
   url: string,
   data?: D,
@@ -238,6 +243,7 @@ export async function postRequest<T, D = unknown>(
   return response.data;
 }
 
+/** Performs a typed `PUT` request through the authenticated API client. */
 export async function putRequest<T, D = unknown>(
   url: string,
   data?: D,
@@ -247,6 +253,7 @@ export async function putRequest<T, D = unknown>(
   return response.data;
 }
 
+/** Performs a typed `PATCH` request through the authenticated API client. */
 export async function patchRequest<T, D = unknown>(
   url: string,
   data?: D,
@@ -256,6 +263,7 @@ export async function patchRequest<T, D = unknown>(
   return response.data;
 }
 
+/** Performs a typed `DELETE` request through the authenticated API client. */
 export async function deleteRequest<T = void>(
   url: string,
   config?: ApiRequestConfig,

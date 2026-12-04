@@ -49,10 +49,12 @@ User = get_user_model()
 @authentication_classes([])
 @permission_classes([AllowAny])
 def health(request):
+    """Return HTTP 200 ok for container and client liveness probes."""
     return Response({'status': 'ok'})
 
 
 def _teams_with_members():
+    """Return a Team queryset with members prefetched in join order."""
     return Team.objects.prefetch_related(
         Prefetch(
             'memberships',
@@ -76,11 +78,13 @@ class TeamListCreateView(APIView):
     """
 
     def get_permissions(self):
+        """Require Admin role for team creation and any activated user for listing teams."""
         if self.request.method == 'POST':
             return [IsAdminRole()]
         return [IsActivatedUser()]
 
     def get(self, request):
+        """List all teams for Admins, or only the caller's own team for Standard Users."""
         qs = _teams_with_members()
         if request.user.role != AccountsUser.Role.ADMIN:
             qs = qs.filter(members=request.user)
@@ -88,6 +92,7 @@ class TeamListCreateView(APIView):
         return Response(TeamSerializer(teams, many=True).data)
 
     def post(self, request):
+        """Create a new team (Admin-only) without adding the Admin as a team member."""
         serializer = TeamCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -114,6 +119,7 @@ class TeamDetailView(APIView):
     permission_classes = (IsActivatedUser,)
 
     def get(self, request, team_id: int):
+        """Return details and members of a single team accessible to the caller."""
         return Response(TeamSerializer(_get_accessible_team(request.user, team_id)).data)
 
 
@@ -126,6 +132,7 @@ class TeamMemberAddView(APIView):
     permission_classes = (IsAdminRole,)
 
     def post(self, request, team_id: int):
+        """Add a human user to a team (Admin-only) while enforcing single-team membership."""
         team = get_object_or_404(_teams_with_members(), pk=team_id)
         serializer = TeamMemberAddSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -210,6 +217,7 @@ class TaskListView(APIView):
     permission_classes = (IsStandardUser,)
 
     def get(self, request):
+        """List all encrypted tasks for which the authenticated Standard User holds a TaskKey."""
         tasks = list(_readable_tasks(request.user))
         return Response(
             {
@@ -219,6 +227,7 @@ class TaskListView(APIView):
         )
 
     def post(self, request):
+        """Create an E2EE task, store per-reader wrapped TaskKeys, and notify assignees."""
         serializer = TaskCreateSerializer(data=request.data, context={'user': request.user})
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -279,6 +288,7 @@ def _notify(task, actor, type_: str, user_ids) -> None:
 
 
 def _task_response(user, task_id: int, http_status=status.HTTP_200_OK) -> Response:
+    """Serialize a single encrypted task, the caller's TaskKey, and referenced users."""
     task = _readable_tasks(user).filter(pk=task_id).first()
     if task is None:
         raise NotFound()
@@ -311,9 +321,11 @@ class TaskDetailView(APIView):
     permission_classes = (IsStandardUser,)
 
     def get(self, request, task_id: int):
+        """Fetch one encrypted task readable by the authenticated Standard User."""
         return _task_response(request.user, task_id)
 
     def patch(self, request, task_id: int):
+        """Update task metadata or re-encrypted content, logging changes and completion notifications."""
         user = request.user
         task = get_object_or_404(Task.objects.filter(keys__user=user), pk=task_id)
         my_active_link = (
@@ -359,6 +371,7 @@ class TaskDetailView(APIView):
         return _task_response(user, task.id)
 
     def _record_status_change(self, task, user, new_status, my_active_link):
+        """Write TaskLog entries and send review/completion notifications on status transitions."""
         if new_status == Task.Status.IN_REVIEW:
             TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.REVIEW_REQUESTED)
             if task.created_by_id != user.id:
@@ -421,6 +434,7 @@ class DelegateCandidatesView(APIView):
     permission_classes = (IsStandardUser,)
 
     def get(self, request):
+        """List eligible strictly-junior, activated team members who can receive this task."""
         try:
             task_id = int(request.query_params.get('task_id', ''))
         except ValueError:
@@ -449,6 +463,7 @@ class TaskDelegateView(APIView):
     permission_classes = (IsStandardUser,)
 
     def post(self, request):
+        """Atomically delegate the caller's active task slot to junior user(s) or a team."""
         serializer = TaskDelegateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

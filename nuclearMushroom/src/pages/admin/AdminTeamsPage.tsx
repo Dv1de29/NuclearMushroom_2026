@@ -28,6 +28,7 @@ import type { TeamApiResponse } from '@/services/api/api.types';
 import { createTeam, getTeams } from '@/services/api/teams.api';
 import { ElevatedButton } from '@/ui-components';
 
+/** Extracts a readable error message from an `ApiError` or generic JS exception. */
 function extractApiError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     if (error.isNetworkError) {

@@ -12,6 +12,7 @@ class IsActivatedUser(BasePermission):
     """
 
     def has_permission(self, request, view) -> bool:
+        """Allow only active human users who completed E2EE setup; raise setup_required otherwise."""
         user = request.user
         if not user or not user.is_authenticated:
             return False
@@ -28,6 +29,7 @@ class IsAdminRole(IsActivatedUser):
     """Management-only permission: requires an activated account with role='admin'."""
 
     def has_permission(self, request, view) -> bool:
+        """Restrict endpoint access exclusively to activated Administrator accounts."""
         if not super().has_permission(request, view):
             return False
         return request.user.role == User.Role.ADMIN
@@ -37,6 +39,7 @@ class IsStandardUser(IsActivatedUser):
     """Task-working permission: requires an activated account with role='user'."""
 
     def has_permission(self, request, view) -> bool:
+        """Restrict endpoint access exclusively to activated Standard User accounts."""
         if not super().has_permission(request, view):
             return False
         return request.user.role == User.Role.USER

@@ -38,6 +38,7 @@ export interface EncryptedLocalDbDeps {
   logger?: Pick<Console, 'warn' | 'error'>;
 }
 
+/** Generates a cryptographically random 256-bit (64-hex) raw key for SQLCipher. */
 async function generateRandomHexKey(): Promise<string> {
   await ensureSodiumReady();
   const keyBytes = sodium.randombytes_buf(32);
@@ -48,6 +49,7 @@ async function generateRandomHexKey(): Promise<string> {
   }
 }
 
+/** Reads the persisted SQLCipher key from `expo-secure-store`, or generates and stores one on first launch. */
 async function getOrCreateSqlCipherKeyHex(
   secureStore: Pick<SecureKeyValueAdapter, 'getItemAsync' | 'setItemAsync'>,
   generateHexKey: () => Promise<string>,

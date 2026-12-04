@@ -15,6 +15,7 @@ export interface PasswordStrengthResult {
   isAcceptable: boolean;
 }
 
+/** Validates that an email input is non-empty and syntactically valid. */
 export function validateEmailInput(email: string): string | null {
   const trimmed = email.trim();
   if (!trimmed) return 'Email is required.';
@@ -22,6 +23,7 @@ export function validateEmailInput(email: string): string | null {
   return null;
 }
 
+/** Validates that a username is at least 2 characters using allowed identifier characters. */
 export function validateUsernameInput(username: string): string | null {
   const trimmed = username.trim();
   if (!trimmed) return 'Username is required.';
@@ -32,6 +34,7 @@ export function validateUsernameInput(username: string): string | null {
   return null;
 }
 
+/** Scores password strength (0–4) based on minimum length (>= 10) and character-class diversity. */
 export function evaluatePasswordStrength(password: string): PasswordStrengthResult {
   const hasMinLength = password.length >= MIN_PASSWORD_LENGTH;
   const hasLowercase = /[a-z]/.test(password);
@@ -81,6 +84,7 @@ export function evaluatePasswordStrength(password: string): PasswordStrengthResu
   };
 }
 
+/** Validates a new permanent password against minimum length and complexity rules. */
 export function validateRegisterPassword(password: string): string | null {
   if (!password) return 'Password is required.';
   if (password.length < MIN_PASSWORD_LENGTH) {
@@ -93,6 +97,7 @@ export function validateRegisterPassword(password: string): string | null {
   return null;
 }
 
+/** Validates that the confirmation password field is filled and matches the chosen password. */
 export function validateConfirmPassword(
   password: string,
   confirmPassword: string,

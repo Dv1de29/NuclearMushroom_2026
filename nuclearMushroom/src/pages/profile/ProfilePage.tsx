@@ -14,6 +14,7 @@ import { ElevatedButton } from '@/ui-components';
 import { ChangePasswordCard } from './components/change-password-card/ChangePasswordCard';
 import { ProfileHeader } from './components/profile-header/ProfileHeader';
 
+/** Shortens a Base64 X25519 public key into a readable fingerprint for display. */
 function formatKeyFingerprint(publicKey: string): string {
   if (publicKey.length <= 16) return publicKey;
   return `${publicKey.slice(0, 10)}...${publicKey.slice(-6)}`;
