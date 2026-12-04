@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Plus, SquareArrowUpRight } from 'lucide-react-native';
+import { useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppearancePicker } from '@/components/appearance-picker';
@@ -8,16 +9,19 @@ import { ExternalLink } from '@/components/external-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Collapsible } from '@/components/ui/collapsible';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { ElevatedButton } from '@/ui-components';
 
 export default function ExplorePage() {
   const safeAreaInsets = useSafeAreaInsets();
   const insets = {
     ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
+    // The navbar below already covers the bottom safe area.
+    bottom: Spacing.three,
   };
   const theme = useTheme();
+  const [isSaving, setIsSaving] = useState(false);
 
   const contentPlatformStyle = Platform.select({
     android: {
@@ -46,15 +50,43 @@ export default function ExplorePage() {
 
           <AppearancePicker />
 
+          <View style={styles.buttonDemo}>
+            <ElevatedButton
+              isFullWidth
+              isLoading={isSaving}
+              onPress={() => {
+                setIsSaving(true);
+                setTimeout(() => setIsSaving(false), 1500);
+              }}>
+              Primary
+            </ElevatedButton>
+            <ElevatedButton isFullWidth variant="secondary" onPress={() => {}}>
+              Secondary
+            </ElevatedButton>
+            <ElevatedButton isFullWidth variant="flat" onPress={() => {}}>
+              Flat
+            </ElevatedButton>
+            <View style={styles.buttonRow}>
+              <ElevatedButton variant="accent" onPress={() => {}}>
+                Accent
+              </ElevatedButton>
+              <ElevatedButton variant="destructive" onPress={() => {}}>
+                Delete
+              </ElevatedButton>
+              <ElevatedButton disabled>Disabled</ElevatedButton>
+            </View>
+            <ElevatedButton
+              accessibilityLabel="Add"
+              icon={(color) => <Plus color={color} size={24} strokeWidth={3} />}
+              onPress={() => {}}
+            />
+          </View>
+
           <ExternalLink href="https://docs.expo.dev" asChild>
             <Pressable style={({ pressed }) => pressed && styles.pressed}>
               <ThemedView type="backgroundElement" style={styles.linkButton}>
                 <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
+                <SquareArrowUpRight color={theme.text} size={12} />
               </ThemedView>
             </Pressable>
           </ExternalLink>
@@ -143,6 +175,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.six,
+  },
+  buttonDemo: {
+    alignSelf: 'stretch',
+    gap: Spacing.two,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
   },
   centerText: {
     textAlign: 'center',
