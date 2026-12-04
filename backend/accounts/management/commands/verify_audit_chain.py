@@ -8,6 +8,7 @@ class Command(BaseCommand):
     help = 'Verify the SHA-256 tamper-evident hash chain of all AuditLog entries.'
 
     def handle(self, *args, **options):
+        """Run full SHA-256 chain verification over AuditLog and exit non-zero if tampered."""
         total = AuditLog.objects.count()
         if verify_audit_chain():
             self.stdout.write(

@@ -13,6 +13,7 @@ class UserManager(BaseUserManager):
     use_in_migrations = True
 
     def _create_user(self, email: str, username: str, password: str | None, **extra_fields):
+        """Normalize email/username, hash the derived auth secret (if any), and persist the user."""
         if not email:
             raise ValueError('The email field must be set.')
         if not username:
@@ -32,11 +33,13 @@ class UserManager(BaseUserManager):
         return user
 
     def create_user(self, email: str, username: str, password: str | None = None, **extra_fields):
+        """Create a regular non-staff user account."""
         extra_fields.setdefault('is_staff', False)
         extra_fields.setdefault('is_superuser', False)
         return self._create_user(email, username, password, **extra_fields)
 
     def create_superuser(self, email: str, username: str, password: str | None = None, **extra_fields):
+        """Create a privileged Django superuser with the Admin application role."""
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('role', User.Role.ADMIN)
@@ -119,12 +122,14 @@ class User(AbstractUser):
 
     @property
     def has_e2ee_keys(self) -> bool:
+        """Return True when all three E2EE key backup fields are populated."""
         return bool(
             self.public_key and self.encrypted_private_key and self.private_key_nonce
         )
 
     @property
     def is_activated(self) -> bool:
+        """Return True for active human accounts that finished first-login E2EE setup."""
         return bool(
             self.is_active
             and not self.is_agent
@@ -133,6 +138,7 @@ class User(AbstractUser):
         )
 
     def save(self, *args, **kwargs):
+        """Enforce normalized email and NULL-only empty E2EE key fields before saving."""
         if self.email:
             self.email = normalize_email_address(self.email)
         # Normalize empty strings to NULL so DB all-or-none CheckConstraint holds strictly.

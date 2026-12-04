@@ -5,6 +5,7 @@ class _IPScopedRateThrottle(SimpleRateThrottle):
     """Per-IP rate throttle honoring DRF's NUM_PROXIES setting behind Caddy."""
 
     def get_cache_key(self, request, view):
+        """Build a per-client-IP cache key for rate-limiting sensitive auth endpoints."""
         ident = self.get_ident(request)
         if not ident:
             return None

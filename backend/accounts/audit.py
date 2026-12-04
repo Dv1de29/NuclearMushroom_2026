@@ -36,6 +36,7 @@ class _ClientIPExtractor(BaseThrottle):
     """Reuses DRF's NUM_PROXIES-aware X-Forwarded-For extraction."""
 
     def allow_request(self, request, view):
+        """Always permit the request; this helper is used solely for IP extraction."""
         return True
 
 
@@ -43,6 +44,7 @@ _ip_extractor = _ClientIPExtractor()
 
 
 def _normalize_valid_ip(candidate: str | None) -> str | None:
+    """Validate and return a canonical IPv4/IPv6 string, or None if malformed."""
     if not candidate:
         return None
     cleaned = candidate.strip()
@@ -68,6 +70,7 @@ def get_client_ip(request) -> str | None:
 
 
 def _assert_no_secret_keys(data: Any) -> None:
+    """Recursively reject audit detail payloads containing forbidden secret field names."""
     if isinstance(data, dict):
         for key, value in data.items():
             if str(key).strip().lower() in _FORBIDDEN_DETAIL_KEYS:
@@ -79,6 +82,7 @@ def _assert_no_secret_keys(data: Any) -> None:
 
 
 def canonicalize_details(details: dict[str, Any] | None) -> str:
+    """Serialize audit details to deterministic, sorted compact JSON for SHA-256 hashing."""
     return json.dumps(
         details or {},
         sort_keys=True,

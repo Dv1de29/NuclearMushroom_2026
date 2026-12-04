@@ -62,6 +62,7 @@ const FORBIDDEN_AUDIT_KEYS = new Set([
   'secret',
 ]);
 
+/** Validates that local audit details contain no forbidden secret or token field names. */
 function sanitizeAuditDetails(details?: LocalAuditDetails): LocalAuditDetails {
   if (!details) return {};
   const sanitized: LocalAuditDetails = {};
@@ -75,6 +76,7 @@ function sanitizeAuditDetails(details?: LocalAuditDetails): LocalAuditDetails {
   return sanitized;
 }
 
+/** Generates a unique timestamp-prefixed identifier for a local audit entry. */
 function generateEntryId(): string {
   const randomPart = Math.random().toString(36).slice(2, 10);
   return `${Date.now()}-${randomPart}`;
@@ -191,6 +193,7 @@ export interface LocalAuditLogger {
   ): Promise<void>;
 }
 
+/** Creates a client-side security audit logger backed by an interchangeable storage adapter. */
 export function createLocalAuditLogger(
   initialAdapter: LocalAuditStorageAdapter = createInMemoryAuditAdapter(),
 ): LocalAuditLogger {

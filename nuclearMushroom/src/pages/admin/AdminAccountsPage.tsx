@@ -58,6 +58,7 @@ import type {
 import { getTeams } from '@/services/api/teams.api';
 import { ElevatedButton } from '@/ui-components';
 
+/** Extracts a readable error message from an `ApiError` or generic JS exception. */
 function extractApiError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     if (error.isNetworkError) {
@@ -84,6 +85,7 @@ function extractApiError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Parses a positive integer rank (`>= 1`) from numeric text input, or returns `null` if invalid. */
 function parsePositiveRank(raw: string): number | null {
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return null;
@@ -91,6 +93,7 @@ function parsePositiveRank(raw: string): number | null {
   return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : null;
 }
 
+/** Yields one event-loop tick so loading spinners render before synchronous Argon2id runs. */
 function yieldForUiPaint(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }

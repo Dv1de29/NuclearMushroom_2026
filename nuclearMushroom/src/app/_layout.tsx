@@ -19,6 +19,7 @@ import { semanticColors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
 
+/** Applies the active light/dark theme and enforces the 4-way auth/setup/role route guard. */
 function ThemedApp() {
   const colorMode = useColorScheme();
   const { isReady } = useAppBootstrap();
@@ -72,6 +73,7 @@ function ThemedApp() {
   );
 }
 
+/** Root Expo Router layout providing Redux store, persisted settings, and theme context. */
 export default function RootLayout() {
   return (
     <Provider store={store}>

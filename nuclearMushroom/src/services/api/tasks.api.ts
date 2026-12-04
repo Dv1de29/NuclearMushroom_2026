@@ -65,6 +65,7 @@ async function decryptTasks(
   return results;
 }
 
+/** Unwraps a task's symmetric key and decrypts `{ title, description }`, falling back to placeholder text on error. */
 async function openTask(
   task: EncryptedTaskApiResponse,
   privateKey: string | null,
