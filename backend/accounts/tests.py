@@ -1,13 +1,25 @@
 import base64
 import json
 import os
+from datetime import date
 
 import jwt
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import override_settings
+from rest_framework import serializers as drf_serializers
 from rest_framework.test import APITestCase
+
+from api.models import (
+    Notification,
+    Task,
+    TaskAssignment,
+    TaskKey,
+    TaskLog,
+    Team,
+    TeamMembership,
+)
 
 from .audit import (
     GENESIS_HASH,
@@ -16,6 +28,12 @@ from .audit import (
     verify_audit_chain,
 )
 from .models import AuditLog
+from .validators import (
+    validate_task_ciphertext,
+    validate_task_nonce,
+    validate_wrapped_task_key,
+    validate_wrapped_task_key_nonce,
+)
 
 User = get_user_model()
 
@@ -563,3 +581,129 @@ class AccountsAuthTestCase(APITestCase):
         last_log = AuditLog.objects.order_by('id').last()
         self.assertIsNotNone(last_log)
         self.assertEqual(last_log.ip, '127.0.0.1')
+
+    def test_task_e2ee_validators_match_api_task_and_taskkey_columns(self):
+        valid_nonce = _b64(24, 0x11)
+        valid_ciphertext = _b64(48, 0x22)
+        valid_wrapped_key = _b64(48, 0x33)
+        valid_key_nonce = _b64(24, 0x44)
+
+        self.assertEqual(len(valid_nonce), 32)
+        self.assertEqual(len(valid_wrapped_key), 64)
+        self.assertEqual(len(valid_key_nonce), 32)
+
+        self.assertEqual(validate_task_nonce(valid_nonce), valid_nonce)
+        self.assertEqual(validate_task_ciphertext(valid_ciphertext), valid_ciphertext)
+        self.assertEqual(validate_wrapped_task_key(valid_wrapped_key), valid_wrapped_key)
+        self.assertEqual(validate_wrapped_task_key_nonce(valid_key_nonce), valid_key_nonce)
+
+        # Reject short ciphertext (< 16B Poly1305 tag), wrong nonce/key sizes, and URL-safe Base64
+        with self.assertRaises(drf_serializers.ValidationError):
+            validate_task_ciphertext(_b64(15, 0x01))
+        with self.assertRaises(drf_serializers.ValidationError):
+            validate_task_nonce(_b64(16, 0x01))
+        with self.assertRaises(drf_serializers.ValidationError):
+            validate_wrapped_task_key(_b64(32, 0x01))
+        with self.assertRaises(drf_serializers.ValidationError):
+            validate_wrapped_task_key_nonce(_b64(23, 0x01))
+
+    def test_registered_accounts_integrate_with_api_teams_tasks_branching_and_keys(self):
+        # Register users X, Y, Z, T via /auth/register (simulating real E2EE onboarding)
+        users = {}
+        tokens = {}
+        for idx, name in enumerate(('userx', 'usery', 'userz', 'usert')):
+            res = self.client.post(
+                '/api/auth/register',
+                _register_payload(
+                    email=f'{name}@example.com',
+                    username=name,
+                    auth_secret=_b64(32, 0x10 + idx),
+                    public_key=_b64(32, 0x20 + idx),
+                    encrypted_private_key=_b64(48, 0x30 + idx),
+                    private_key_nonce=_b64(24, 0x40 + idx),
+                ),
+                format='json',
+            )
+            self.assertEqual(res.status_code, 201)
+            body = res.json()
+            users[name] = User.objects.get(pk=body['user']['id'])
+            tokens[name] = body['access']
+
+        # X fetches Y's public key over the authenticated endpoint to wrap TaskKey
+        pk_res = self.client.get(
+            f"/api/users/{users['usery'].pk}/public-key",
+            HTTP_AUTHORIZATION=f"Bearer {tokens['userx']}",
+        )
+        self.assertEqual(pk_res.status_code, 200)
+        self.assertEqual(pk_res.json()['public_key'], users['usery'].public_key)
+
+        # Create Team, Task, branching delegation chain (X -> Y -> Z and T), TaskKeys, Notification, TaskLog
+        team = Team.objects.create(name='Core Security', created_by=users['userx'])
+        for name, role in (
+            ('userx', TeamMembership.Role.OWNER),
+            ('usery', TeamMembership.Role.MEMBER),
+            ('userz', TeamMembership.Role.MEMBER),
+            ('usert', TeamMembership.Role.MEMBER),
+        ):
+            TeamMembership.objects.create(user=users[name], team=team, role=role)
+
+        task = Task.objects.create(
+            team=team,
+            created_by=users['userx'],
+            ciphertext=_b64(64, 0xAA),
+            nonce=_b64(24, 0xBB),
+            start_date=date(2026, 12, 4),
+            end_date=date(2026, 12, 6),
+            delegation_count=2,
+        )
+        a_xy = TaskAssignment.objects.create(
+            task=task,
+            assigned_by=users['userx'],
+            assignee=users['usery'],
+            state=TaskAssignment.State.DELEGATED,
+        )
+        a_yz = TaskAssignment.objects.create(
+            task=task,
+            assigned_by=users['usery'],
+            assignee=users['userz'],
+            parent=a_xy,
+            via_team=team,
+        )
+        a_yt = TaskAssignment.objects.create(
+            task=task,
+            assigned_by=users['usery'],
+            assignee=users['usert'],
+            parent=a_xy,
+            via_team=team,
+        )
+        TaskKey.objects.create(
+            task=task,
+            user=users['usery'],
+            wrapped_by=users['userx'],
+            encrypted_key=_b64(48, 0xCC),
+            key_nonce=_b64(24, 0xDD),
+        )
+        TaskKey.objects.create(
+            task=task,
+            user=users['userz'],
+            wrapped_by=users['usery'],
+            encrypted_key=_b64(48, 0xCE),
+            key_nonce=_b64(24, 0xDE),
+        )
+        Notification.objects.create(
+            user=users['userx'],
+            task=task,
+            type=Notification.Type.COMPLETED,
+            actor=users['userz'],
+        )
+        TaskLog.objects.create(
+            task=task,
+            actor=users['usery'],
+            event=TaskLog.Event.DELEGATED,
+            target_user=users['userz'],
+        )
+
+        self.assertEqual(a_xy.children.count(), 2)
+        self.assertEqual(set(a_xy.children.values_list('pk', flat=True)), {a_yz.pk, a_yt.pk})
+        self.assertEqual(task.keys.count(), 2)
+        self.assertTrue(verify_audit_chain())
