@@ -10,7 +10,7 @@ export interface HealthApiResponse {
 
 /** `GET /user/` — the current user. */
 export interface UserApiResponse {
-  id: string;
+  id: number;
   username: string;
   email: string;
   role: string;
@@ -19,14 +19,14 @@ export interface UserApiResponse {
 
 /** Someone on a task, inside `TaskApiResponse`. */
 export interface TaskPersonApiResponse {
-  id: string;
+  id: number;
   username: string;
   image_url: string | null;
 }
 
 /** One task, in `GET /tasks/`. */
 export interface TaskApiResponse {
-  id: string;
+  id: number;
   title: string;
   description: string;
   priority: 'high' | 'medium' | 'low';
@@ -64,8 +64,8 @@ export type CreateTaskApiRequest = Pick<
 
 /** `POST /task/delegate/` body: hand the current user's place on a task to these people. */
 export interface DelegateTaskApiRequest {
-  task_id: string;
-  user_ids: string[];
+  task_id: number;
+  user_ids: number[];
 }
 
 /** User summary returned by `POST /auth/register` and `POST /auth/login`. */

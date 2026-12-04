@@ -23,7 +23,7 @@ import { Avatar, ElevatedButton } from '@/ui-components';
 import { CHECKBOX_SIZE, styles } from './styles';
 
 interface DelegateDrawerProps {
-  taskId: string;
+  taskId: number;
   onClose: () => void;
 }
 
@@ -40,11 +40,11 @@ export function DelegateDrawer({ taskId, onClose }: DelegateDrawerProps) {
   const window = useWindowDimensions();
   const { people, isLoading, error, retry } = useDelegateCandidates(taskId);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const toggle = (personId: string) =>
+  const toggle = (personId: number) =>
     setSelectedIds((ids) =>
       ids.includes(personId) ? ids.filter((id) => id !== personId) : [...ids, personId],
     );

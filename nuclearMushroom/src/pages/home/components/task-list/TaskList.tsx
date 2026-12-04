@@ -53,7 +53,7 @@ export function TaskList({ title, tasks, onTaskPress }: TaskListProps) {
 
       <FlatList
         data={visibleTasks}
-        keyExtractor={(task) => task.id}
+        keyExtractor={(task) => String(task.id)}
         renderItem={({ item }) => (
           <PeopleTask task={item} onPress={onTaskPress && (() => onTaskPress(item))} />
         )}

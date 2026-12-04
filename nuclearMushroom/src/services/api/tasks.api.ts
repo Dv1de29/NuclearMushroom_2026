@@ -30,7 +30,7 @@ export const getTasks = (): Promise<TaskApiResponse[]> =>
  *
  * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
  */
-export const getTask = (taskId: string): Promise<TaskApiResponse> =>
+export const getTask = (taskId: number): Promise<TaskApiResponse> =>
   withMock(
     () => getMockTask(taskId),
     () => getRequest<TaskApiResponse>(`/tasks/${taskId}/`),
@@ -42,7 +42,7 @@ export const getTask = (taskId: string): Promise<TaskApiResponse> =>
  *
  * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
  */
-export const delegateTask = (taskId: string, userIds: string[]): Promise<void> => {
+export const delegateTask = (taskId: number, userIds: number[]): Promise<void> => {
   const request: DelegateTaskApiRequest = { task_id: taskId, user_ids: userIds };
   return withMock(
     () => delegateMockTask(request),
@@ -67,7 +67,7 @@ export const createTask = (request: CreateTaskApiRequest): Promise<TaskApiRespon
  * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
  */
 export const updateTask = (
-  taskId: string,
+  taskId: number,
   changes: UpdateTaskApiRequest,
 ): Promise<TaskApiResponse> =>
   withMock(

@@ -28,7 +28,7 @@ export interface TasksState extends ReturnType<typeof tasksAdapter.getInitialSta
    * The values `updateTask` replaced, by request id, kept until the save finishes so a
    * failed save can put them back.
    */
-  pendingUpdates: Record<string, { id: string; previous: TaskChanges }>;
+  pendingUpdates: Record<string, { id: number; previous: TaskChanges }>;
 }
 
 const initialState: TasksState = tasksAdapter.getInitialState({
@@ -46,10 +46,10 @@ const tasksSlice = createSlice({
       tasksAdapter.upsertOne(state, action.payload);
     },
     /** Changes some fields of a task: `{ id, changes }`. */
-    taskUpdated(state, action: PayloadAction<Update<Task, string>>) {
+    taskUpdated(state, action: PayloadAction<Update<Task, number>>) {
       tasksAdapter.updateOne(state, action.payload);
     },
-    taskRemoved(state, action: PayloadAction<string>) {
+    taskRemoved(state, action: PayloadAction<number>) {
       tasksAdapter.removeOne(state, action.payload);
     },
   },

@@ -38,7 +38,7 @@ import { TaskPropertyRow } from './components/task-property-row/TaskPropertyRow'
 const MAX_LISTED_PARTICIPANTS = 3;
 
 interface TaskPageProps {
-  taskId: string;
+  taskId: number;
 }
 
 /** One task's details, shown as a modal (no navbar): title, properties, then the description. */

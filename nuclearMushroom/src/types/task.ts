@@ -23,14 +23,16 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
 
 /** Someone on a task: its owner or a participant. */
 export interface TaskPerson {
-  id: string;
+  /** Django primary key. */
+  id: number;
   username: string;
   /** Profile photo. Without one, their initials are shown. */
   imageUrl?: string;
 }
 
 export interface Task {
-  id: string;
+  /** Django primary key. */
+  id: number;
   title: string;
   /** The full description, shown on the Task page. */
   description: string;

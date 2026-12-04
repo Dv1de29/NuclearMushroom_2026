@@ -16,7 +16,7 @@ interface DelegateCandidates {
  * component mounts. Screen data, not shared state, so it isn't kept in Redux
  * (a React Query hook can replace this once that's added).
  */
-export function useDelegateCandidates(taskId: string): DelegateCandidates {
+export function useDelegateCandidates(taskId: number): DelegateCandidates {
   const [people, setPeople] = useState<TaskPerson[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

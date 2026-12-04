@@ -4,8 +4,8 @@ import { fetchUser } from './user.thunks';
 
 /** The signed-in user, as the backend sends it (non-sensitive profile data only). */
 export interface User {
-  /** Matches `TaskPerson.id`, e.g. to tell if the user is on a task. */
-  id: string;
+  /** Django primary key. Matches `TaskPerson.id`, e.g. to tell if the user is on a task. */
+  id: number;
   username: string;
   email: string;
   publicKey?: string;

@@ -25,7 +25,7 @@ export const fetchTasks = createAsyncThunk('tasks/fetchTasks', async () =>
  */
 export const updateTask = createAsyncThunk(
   'tasks/updateTask',
-  async ({ id, changes }: { id: string; changes: TaskChanges }) =>
+  async ({ id, changes }: { id: number; changes: TaskChanges }) =>
     toTask(await patchTask(id, toUpdateTaskRequest(changes))),
 );
 
@@ -38,7 +38,7 @@ export const createTask = createAsyncThunk('tasks/createTask', async (task: NewT
 );
 
 /** Reloads one task from the API and replaces it in the `tasks` slice. */
-export const fetchTask = createAsyncThunk('tasks/fetchTask', async (taskId: string) =>
+export const fetchTask = createAsyncThunk('tasks/fetchTask', async (taskId: number) =>
   toTask(await getTask(taskId)),
 );
 
@@ -49,7 +49,7 @@ export const fetchTask = createAsyncThunk('tasks/fetchTask', async (taskId: stri
  */
 export const delegateTask = createAsyncThunk(
   'tasks/delegateTask',
-  async ({ taskId, userIds }: { taskId: string; userIds: string[] }, { dispatch }) => {
+  async ({ taskId, userIds }: { taskId: number; userIds: number[] }, { dispatch }) => {
     await postDelegateTask(taskId, userIds);
     // The delegation went through even if this reload fails; the next fetch catches up.
     await dispatch(fetchTask(taskId));

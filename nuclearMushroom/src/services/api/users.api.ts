@@ -11,7 +11,7 @@ import { toTaskPerson } from './tasks.api';
  *
  * Mocked in development until the backend has this endpoint (see `USE_API_MOCKS`).
  */
-export const getDelegateCandidates = async (taskId: string): Promise<TaskPerson[]> => {
+export const getDelegateCandidates = async (taskId: number): Promise<TaskPerson[]> => {
   const people = await withMock(
     () => getMockDelegateCandidates(taskId),
     () =>
