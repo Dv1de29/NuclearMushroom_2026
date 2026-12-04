@@ -28,13 +28,24 @@ interface DatePickerProps {
   minDate?: string;
   /** Read by screen readers, e.g. "Start date". */
   accessibilityLabel?: string;
+  /**
+   * - `field`: a bordered field with a calendar icon, for forms (default)
+   * - `inline`: just the date as text, for a property row like the task page's
+   */
+  variant?: 'field' | 'inline';
 }
 
 /**
  * A field showing the picked day ("August 25, 2026"). Pressing it opens a month
  * calendar; tapping a day picks it and closes the calendar.
  */
-export function DatePicker({ value, onChange, minDate, accessibilityLabel }: DatePickerProps) {
+export function DatePicker({
+  value,
+  onChange,
+  minDate,
+  accessibilityLabel,
+  variant = 'field',
+}: DatePickerProps) {
   const colors = useColors();
   const [isOpen, setIsOpen] = useState(false);
   // The month shown in the calendar; can be browsed away from the picked day.
@@ -70,12 +81,20 @@ export function DatePicker({ value, onChange, minDate, accessibilityLabel }: Dat
         accessibilityRole="button"
         accessibilityLabel={`${accessibilityLabel ?? 'Date'}: ${formatDate(value, { withYear: true })}`}
         style={({ pressed }) => [
-          styles.trigger,
-          { backgroundColor: colors.surface.top, borderColor: colors.border.default },
+          variant === 'field'
+            ? [
+                styles.trigger,
+                { backgroundColor: colors.surface.top, borderColor: colors.border.default },
+              ]
+            : styles.inlineTrigger,
           pressed && styles.pressed,
         ]}>
-        <CalendarDays color={colors.text.tertiary} size={20} />
-        <Text style={[styles.triggerText, { color: colors.text.primary }]}>
+        {variant === 'field' && <CalendarDays color={colors.text.tertiary} size={20} />}
+        <Text
+          style={[
+            variant === 'field' ? styles.triggerText : styles.inlineText,
+            { color: colors.text.primary },
+          ]}>
           {formatDate(value, { withYear: true })}
         </Text>
       </Pressable>

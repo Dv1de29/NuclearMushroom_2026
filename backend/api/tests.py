@@ -551,6 +551,28 @@ class TaskCreateEndpointTests(APITestCase):
         res = self.post(self.payload(assignees=[], keys=[self.key_for(self.admin)]), self.admin)
         self.assertEqual(res.status_code, 403)
 
+    def test_assignees_must_rank_the_same_as_me_or_lower(self):
+        TeamMembership.objects.filter(user=self.x, team=self.team).update(
+            role=TeamMembership.Role.MEMBER_2
+        )
+        TeamMembership.objects.filter(user=self.y, team=self.team).update(
+            role=TeamMembership.Role.TEAM_LEAD
+        )
+        res = self.post(self.payload())  # y ranks above x
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('assignees', res.json())
+        res = self.post(
+            self.payload(assignees=[self.z.id], keys=[self.key_for(self.x), self.key_for(self.z)])
+        )
+        self.assertEqual(res.status_code, 400)  # z is member 1, still above member 2
+        TeamMembership.objects.filter(user=self.z, team=self.team).update(
+            role=TeamMembership.Role.MEMBER_4
+        )
+        res = self.post(
+            self.payload(assignees=[self.z.id], keys=[self.key_for(self.x), self.key_for(self.z)])
+        )
+        self.assertEqual(res.status_code, 201, res.content)
+
     def test_rejects_creator_without_team(self):
         res = self.post(
             self.payload(assignees=[], keys=[self.key_for(self.outsider)]), self.outsider
@@ -703,7 +725,7 @@ class TaskUpdateEndpointTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('title', response.data['task'])
 
-    def test_starting_is_logged(self):
+    def test_other_status_changes_are_logged_as_updates(self):
         self.patch({'status': 'in-progress'}, self.z)
         self.assertTrue(
             TaskLog.objects.filter(

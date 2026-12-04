@@ -9,6 +9,7 @@ import {
 } from '@/crypto/authCrypto';
 import { ApiError } from '@/services/api/api-error';
 import type { AuthUserApiResponse } from '@/services/api/api.types';
+import { unregisterForPushAsync } from '@/notifications/push';
 import {
   changePassword,
   completeAccountSetup,
@@ -444,6 +445,8 @@ export const changePasswordThunk =
 export const logoutUserThunk = (): AppThunk<Promise<void>> => async (dispatch, getState) => {
   const actorEmail =
     getState().auth.user?.email ?? getState().user.currentUser?.email ?? undefined;
+  // While the session still works: stop this phone getting the user's notifications.
+  await unregisterForPushAsync();
   const refreshToken = await secureSessionStorage.getRefreshToken();
 
   if (refreshToken) {

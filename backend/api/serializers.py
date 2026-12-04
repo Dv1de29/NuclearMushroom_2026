@@ -237,10 +237,13 @@ class TaskCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({'assignees': 'Each person can be listed once.'})
         if creator.id in assignee_ids:
             raise serializers.ValidationError({'assignees': "You can't assign a task to yourself."})
+        # Like delegating: team members ranked the same as the creator or lower.
+        my_role = TeamMembership.role_of(creator, team.id)
         assignees = list(
             User.objects.filter(
                 id__in=assignee_ids,
-                teams=team,
+                team_memberships__team=team,
+                team_memberships__role__gte=my_role,
                 is_active=True,
                 is_agent=False,
                 role=AccountsUser.Role.USER,
@@ -252,8 +255,8 @@ class TaskCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {
                     'assignees': (
-                        'Everyone assigned must be an active, activated standard user '
-                        'in your team with E2EE keys.'
+                        'Everyone assigned must be an active, activated standard user in your '
+                        'team with E2EE keys, ranked the same as you or lower.'
                     )
                 }
             )
@@ -345,3 +348,9 @@ class TaskDelegateSerializer(serializers.Serializer):
                 {'keys': 'Send exactly one key for each person you delegate to.'}
             )
         return attrs
+
+
+class DeviceTokenSerializer(serializers.Serializer):
+    """`POST /devices/` and `POST /devices/unregister/`: the phone's FCM token."""
+
+    token = serializers.CharField(min_length=20, max_length=512)

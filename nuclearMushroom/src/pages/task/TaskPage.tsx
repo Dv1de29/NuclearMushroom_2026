@@ -3,7 +3,6 @@ import {
   CalendarDays,
   ChevronDown,
   CircleDot,
-  Plus,
   Shapes,
   UserRound,
   Users,
@@ -28,18 +27,18 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { selectTaskById } from '@/store/tasks/tasks.slice';
 import { selectCurrentUser } from '@/store/user/user.slice';
 import { updateTask } from '@/store/tasks/tasks.thunks';
-import type { TaskPerson } from '@/types/task';
-import { BackButton, PersonRow } from '@/ui-components';
+import {
+  BackButton,
+  EditableText,
+  ParticipantRows,
+  PersonRow,
+  StatusPicker,
+  TaskPropertyRow,
+} from '@/ui-components';
 import { formatDate } from '@/utils/date';
 
 import { DelegateDrawer } from './components/delegate-drawer/DelegateDrawer';
-import { EditableText } from './components/editable-text/EditableText';
 import { HistoryPanel } from './components/history-panel/HistoryPanel';
-import { StatusPicker } from './components/status-picker/StatusPicker';
-import { TaskPropertyRow } from './components/task-property-row/TaskPropertyRow';
-
-/** Participants listed by name; the rest are summed up as "+N participants". */
-const MAX_LISTED_PARTICIPANTS = 3;
 
 interface TaskPageProps {
   taskId: number;
@@ -166,43 +165,6 @@ export default function TaskPage({ taskId }: TaskPageProps) {
         <DelegateDrawer taskId={task.id} onClose={() => setIsDelegateOpen(false)} />
       )}
     </SafeAreaView>
-  );
-}
-
-interface ParticipantRowsProps {
-  participants: TaskPerson[];
-  /** Shows a "Delegate" row at the end; leave out when the user isn't a participant. */
-  onDelegatePress?: () => void;
-}
-
-/**
- * Up to 3 participants by name, then one "+N participants" row for the rest, then the
- * "Delegate" row if `onDelegatePress` is given.
- */
-function ParticipantRows({ participants, onDelegatePress }: ParticipantRowsProps) {
-  const listed = participants.slice(0, MAX_LISTED_PARTICIPANTS);
-  const remaining = participants.length - listed.length;
-
-  return (
-    <>
-      {listed.map((person) => (
-        <PersonRow key={person.id} name={person.username} imageUrl={person.imageUrl} />
-      ))}
-      {remaining > 0 && (
-        <PersonRow
-          name={`+${remaining} ${remaining === 1 ? 'participant' : 'participants'}`}
-          icon={UserRound}
-        />
-      )}
-      {onDelegatePress && (
-        <Pressable
-          onPress={onDelegatePress}
-          accessibilityRole="button"
-          style={({ pressed }) => pressed && styles.pressed}>
-          <PersonRow name="Delegate" icon={Plus} />
-        </Pressable>
-      )}
-    </>
   );
 }
 

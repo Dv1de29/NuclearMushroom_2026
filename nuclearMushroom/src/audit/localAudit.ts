@@ -5,7 +5,10 @@ export type LocalAuditAction =
   | 'LOGIN_FAILED'
   | 'LOGOUT'
   | 'KEY_DECRYPTED'
-  | 'PASSWORD_CHANGED';
+  | 'PASSWORD_CHANGED'
+  | 'PUSH_REGISTERED'
+  | 'PUSH_UNREGISTERED'
+  | 'NOTIFICATION_OPENED';
 
 export type LocalAuditDetailValue = string | number | boolean | null;
 export type LocalAuditDetails = Record<string, LocalAuditDetailValue>;

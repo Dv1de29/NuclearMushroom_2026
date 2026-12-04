@@ -343,3 +343,18 @@ class TaskLog(models.Model):
 
     def __str__(self):
         return f'Task {self.task_id}: {self.event}'
+
+
+class DeviceToken(models.Model):
+    """
+    A phone's Firebase Cloud Messaging token, so the server can push to it while the app
+    is closed. One row per phone: signing in as someone else on it moves the row over.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='device_tokens')
+    token = models.CharField(max_length=512, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Device {self.pk} of user {self.user_id}'

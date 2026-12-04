@@ -18,7 +18,9 @@ from accounts.audit import log_audit_event
 from accounts.models import AuditLog, User as AccountsUser
 from accounts.permissions import IsActivatedUser, IsAdminRole, IsStandardUser
 
+from . import push
 from .models import (
+    DeviceToken,
     Notification,
     Task,
     TaskAssignment,
@@ -28,6 +30,7 @@ from .models import (
     TeamMembership,
 )
 from .serializers import (
+    DeviceTokenSerializer,
     EncryptedTaskSerializer,
     TaskCreateSerializer,
     TaskDelegateSerializer,
@@ -257,14 +260,17 @@ class TaskListView(APIView):
                     event=TaskLog.Event.ASSIGNED,
                     target_user=assignee,
                 )
-                Notification.objects.create(
-                    user=assignee,
-                    task=task,
-                    type=Notification.Type.ASSIGNED,
-                    actor=creator,
-                )
+            _notify(task, creator, Notification.Type.ASSIGNED, [a.id for a in data['assignees']])
 
         return _task_response(creator, task.pk, status.HTTP_201_CREATED)
+
+
+def _notify(task, actor, type_: str, user_ids) -> None:
+    """Saves a notification for each user and pushes it to their phones after commit."""
+    notifications = Notification.objects.bulk_create(
+        Notification(user_id=user_id, task=task, type=type_, actor=actor) for user_id in user_ids
+    )
+    push.schedule(notifications)
 
 
 def _task_response(user, task_id: int, http_status=status.HTTP_200_OK) -> Response:
@@ -293,7 +299,7 @@ class TaskDetailView(APIView):
     `PATCH /tasks/<id>/`: change it (see `TaskUpdateSerializer`). Only the creator and
     the people currently holding it can; someone who handed it on can still read it.
     Answers like `GET`. Status changes are logged and notified:
-    `in-progress` -> started, `in-review` -> the creator is asked to review,
+    `in-review` -> the creator is asked to review,
     `done` -> completion is recorded and everyone involved is notified.
     """
 
@@ -351,19 +357,13 @@ class TaskDetailView(APIView):
         if new_status == Task.Status.IN_REVIEW:
             TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.REVIEW_REQUESTED)
             if task.created_by_id != user.id:
-                Notification.objects.create(
-                    user_id=task.created_by_id, task=task,
-                    type=Notification.Type.REVIEW_REQUESTED, actor=user,
-                )
+                _notify(task, user, Notification.Type.REVIEW_REQUESTED, [task.created_by_id])
 
         elif new_status == Task.Status.DONE:
             TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.COMPLETED)
-            Notification.objects.bulk_create(
-                Notification(
-                    user_id=user_id, task=task,
-                    type=Notification.Type.COMPLETED, actor=user,
-                )
-                for user_id in sorted(_involved_users(task) - {user.id})
+            _notify(
+                task, user, Notification.Type.COMPLETED,
+                sorted(_involved_users(task) - {user.id}),
             )
 
         else:
@@ -564,12 +564,7 @@ class TaskDelegateView(APIView):
                     event=TaskLog.Event.DELEGATED,
                     target_user=targets[target_id],
                 )
-                Notification.objects.create(
-                    user=targets[target_id],
-                    task=task,
-                    type=Notification.Type.ASSIGNED,
-                    actor=user,
-                )
+            _notify(task, user, Notification.Type.ASSIGNED, user_ids)
             log_audit_event(
                 action=AuditLog.Action.TASK_DELEGATED,
                 request=request,
@@ -579,3 +574,68 @@ class TaskDelegateView(APIView):
 
         # I keep my key, so I can still read it and see the chain.
         return _task_response(user, task.id)
+
+
+class DeviceRegisterView(APIView):
+    """
+    `POST /devices/` `{ "token" }`: this phone's FCM token, so it gets pushes for the
+    signed-in user. Call after sign-in and whenever the token changes. A token already
+    registered to someone else moves to the caller (same phone, new account).
+    `201` when new, `200` when it was already known.
+    """
+
+    permission_classes = (IsStandardUser,)
+
+    def post(self, request):
+        serializer = DeviceTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        token = serializer.validated_data['token']
+
+        with transaction.atomic():
+            device = DeviceToken.objects.select_for_update().filter(token=token).first()
+            created = device is None
+            moved = not created and device.user_id != request.user.id
+            if created:
+                device = DeviceToken.objects.create(user=request.user, token=token)
+            else:
+                device.user = request.user
+                device.save(update_fields=['user', 'last_seen_at'])
+            if created or moved:
+                # The token itself is a delivery address: never logged.
+                log_audit_event(
+                    action=AuditLog.Action.DEVICE_REGISTERED,
+                    request=request,
+                    actor=request.user,
+                    details={'device_id': device.id},
+                )
+
+        return Response(
+            {'id': device.id},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class DeviceUnregisterView(APIView):
+    """
+    `POST /devices/unregister/` `{ "token" }`: stop pushing to this phone, e.g. before
+    signing out. Only removes the caller's own registration. `204` either way.
+    """
+
+    permission_classes = (IsActivatedUser,)
+
+    def post(self, request):
+        serializer = DeviceTokenSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        device = DeviceToken.objects.filter(
+            token=serializer.validated_data['token'], user=request.user
+        ).first()
+        if device is not None:
+            device_id = device.id
+            device.delete()
+            log_audit_event(
+                action=AuditLog.Action.DEVICE_REMOVED,
+                request=request,
+                actor=request.user,
+                details={'device_id': device_id},
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)

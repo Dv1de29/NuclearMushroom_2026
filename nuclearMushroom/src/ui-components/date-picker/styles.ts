@@ -19,6 +19,15 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  // Lines up with the other values of a task property row.
+  inlineTrigger: {
+    minHeight: 28,
+    justifyContent: 'center',
+  },
+  inlineText: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
   pressed: {
     opacity: 0.7,
   },

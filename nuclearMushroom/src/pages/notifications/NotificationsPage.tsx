@@ -1,18 +1,22 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
-import { BackButton } from '@/ui-components';
 
-/** Notifications screen, shown as a modal (no navbar). Empty for now. */
+/** The Notifications tab: what happened on your tasks. Empty for now. */
 export default function NotificationsPage() {
   const colors = useColors();
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.surface.background }]}>
+    <SafeAreaView
+      // No bottom edge: the navbar below already covers the bottom safe area.
+      edges={['top', 'left', 'right']}
+      style={[styles.container, { backgroundColor: colors.surface.background }]}>
       <View style={styles.header}>
-        <BackButton />
+        <Text role="heading" style={[styles.title, { color: colors.text.primary }]}>
+          Your notifications
+        </Text>
       </View>
     </SafeAreaView>
   );
@@ -23,9 +27,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.two,
+  },
+  title: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '700',
   },
 });

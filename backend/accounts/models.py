@@ -165,6 +165,8 @@ class AuditLog(models.Model):
         TEAM_CREATED = 'TEAM_CREATED', 'Team Created'
         TEAM_MEMBER_ADDED = 'TEAM_MEMBER_ADDED', 'Team Member Added'
         TASK_DELEGATED = 'TASK_DELEGATED', 'Task Delegated'
+        DEVICE_REGISTERED = 'DEVICE_REGISTERED', 'Device Registered'
+        DEVICE_REMOVED = 'DEVICE_REMOVED', 'Device Removed'
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
