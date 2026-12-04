@@ -9,7 +9,7 @@ from accounts.validators import (
     validate_wrapped_task_key_nonce,
 )
 
-from .models import Task, TaskAssignment, Team, TeamMembership
+from .models import Notification, Task, TaskAssignment, Team, TeamMembership
 
 User = get_user_model()
 
@@ -354,3 +354,27 @@ class DeviceTokenSerializer(serializers.Serializer):
     """`POST /devices/` and `POST /devices/unregister/`: the phone's FCM token."""
 
     token = serializers.CharField(min_length=20, max_length=512)
+
+
+class NotificationActorSerializer(serializers.ModelSerializer):
+    """Who caused a notification: enough for a name and an avatar."""
+
+    class Meta:
+        model = User
+        fields = ('id', 'username', 'image_url')
+        read_only_fields = fields
+
+
+class NotificationSerializer(serializers.ModelSerializer):
+    """
+    One of my notifications. Holds no task content (it's end-to-end encrypted): the app
+    finds the task by id and shows its decrypted title.
+    """
+
+    task = serializers.IntegerField(source='task_id')
+    actor = NotificationActorSerializer(allow_null=True)
+
+    class Meta:
+        model = Notification
+        fields = ('id', 'type', 'task', 'actor', 'is_read', 'created_at')
+        read_only_fields = fields
