@@ -1,5 +1,7 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
+import { fetchUser } from './user.thunks';
+
 /** The signed-in user, as the backend sends it. */
 export interface User {
   username: string;
@@ -35,6 +37,12 @@ const userSlice = createSlice({
     clearUser(state) {
       state.currentUser = null;
     },
+  },
+  extraReducers: (builder) => {
+    // On failure the last saved user stays, so the profile still shows offline.
+    builder.addCase(fetchUser.fulfilled, (state, action) => {
+      state.currentUser = action.payload;
+    });
   },
   selectors: {
     selectCurrentUser: (state) => state.currentUser,
