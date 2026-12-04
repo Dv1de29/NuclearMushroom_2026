@@ -31,11 +31,6 @@ export const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
   },
-  progress: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '500',
-  },
   title: {
     fontSize: 20,
     lineHeight: 26,

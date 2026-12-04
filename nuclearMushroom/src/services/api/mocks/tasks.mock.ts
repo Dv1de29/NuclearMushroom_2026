@@ -2,7 +2,6 @@ import { addDays, startOfDay, toIsoDate } from '@/utils/date';
 
 import { ApiError } from '../api-error';
 import type {
-  CreateTaskApiRequest,
   DelegateTaskApiRequest,
   TaskApiResponse,
   TaskPersonApiResponse,
@@ -11,8 +10,8 @@ import type {
 import { MOCK_USER } from './user.mock';
 
 /**
- * Fake `GET /tasks/` response, in the backend's shape.
- * Dates are spread around today, so every list and the calendar have something to show.
+ * Fake tasks for the endpoints still mocked (update, delegate, candidates).
+ * `GET /tasks/` itself is real now; these only exist inside this session's mocks.
  */
 
 const PEOPLE: TaskPersonApiResponse[] = [
@@ -83,7 +82,6 @@ export const MOCK_TASKS: TaskApiResponse[] = Array.from({ length: TASK_COUNT }, 
     description: describe(title, teamName),
     priority: PRIORITIES[i % PRIORITIES.length],
     status: STATUSES[i % STATUSES.length],
-    progress: (82 - i * 9 + 100) % 100,
     team_name: teamName,
     owner: PEOPLE[i % ASSIGNABLE_PEOPLE],
     // 1 to 6 people, so some tasks show the "+N participants" row. The mock user is on
@@ -109,32 +107,11 @@ export const patchMockTask = (taskId: number, changes: UpdateTaskApiRequest): Ta
   return Object.assign(task, changes);
 };
 
-/**
- * Fake `POST /tasks/`: adds the task to the mock list, owned by the mock user, so later
- * fetches in this session return it too.
- */
-export const createMockTask = (request: CreateTaskApiRequest): TaskApiResponse => {
-  const task: TaskApiResponse = {
-    ...request,
-    // Next free id, like a database sequence.
-    id: Math.max(0, ...MOCK_TASKS.map((t) => t.id)) + 1,
-    progress: 0,
-    owner: ME,
-    participants: [ME],
-  };
-  MOCK_TASKS.push(task);
-  return task;
-};
-
 const findMockTask = (taskId: number, method: string, url: string): TaskApiResponse => {
   const task = MOCK_TASKS.find((t) => t.id === taskId);
   if (!task) throw new ApiError(404, { detail: 'Not found.' }, method, url);
   return task;
 };
-
-/** Fake `GET /tasks/<id>/`. Unknown ids fail with a 404. */
-export const getMockTask = (taskId: number): TaskApiResponse =>
-  findMockTask(taskId, 'GET', `/tasks/${taskId}/`);
 
 /** Fake `GET /users/canDelegate/?task_id=<id>`: everyone not already on the task. */
 export const getMockDelegateCandidates = (taskId: number): TaskPersonApiResponse[] => {

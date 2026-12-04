@@ -28,7 +28,7 @@ interface PeopleTaskProps {
   onPress?: () => void;
 }
 
-/** Task card: priority and progress, title, the days it runs, due date and the people on it. */
+/** Task card: priority, title, the days it runs, due date and the people on it. */
 export function PeopleTask({ task, onPress }: PeopleTaskProps) {
   const colors = useColors();
   const priority = priorityColors(colors, task.priority);
@@ -40,7 +40,7 @@ export function PeopleTask({ task, onPress }: PeopleTaskProps) {
       onPress={onPress}
       disabled={!onPress}
       role="button"
-      accessibilityLabel={`${task.title}, ${TASK_PRIORITY_LABEL[task.priority]} priority, ${task.progress}% done`}
+      accessibilityLabel={`${task.title}, ${TASK_PRIORITY_LABEL[task.priority]} priority`}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: cardColor },
@@ -52,11 +52,6 @@ export function PeopleTask({ task, onPress }: PeopleTaskProps) {
             {TASK_PRIORITY_LABEL[task.priority]}
           </Text>
         </View>
-        <Text
-          accessibilityLabel={`${task.progress}% done`}
-          style={[styles.progress, { color: colors.text.secondary }]}>
-          {task.progress}%
-        </Text>
       </View>
 
       <Text numberOfLines={2} style={[styles.title, { color: colors.text.primary }]}>

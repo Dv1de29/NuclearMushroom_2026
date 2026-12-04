@@ -15,6 +15,7 @@ from .audit import log_audit_event
 from .models import AuditLog
 from .serializers import (
     AuditedTokenRefreshSerializer,
+    CurrentUserSerializer,
     LoginSerializer,
     LogoutSerializer,
     RegisterSerializer,
@@ -213,3 +214,12 @@ class UserPublicKeyView(APIView):
             UserPublicKeySerializer(user).data,
             status=status.HTTP_200_OK,
         )
+
+
+class CurrentUserView(APIView):
+    """`GET /user/`: the profile of the user the access token belongs to."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        return Response(CurrentUserSerializer(request.user).data, status=status.HTTP_200_OK)

@@ -4,44 +4,66 @@ import { useColors } from '@/hooks/use-colors';
 
 import { styles } from './styles';
 
-interface ChoiceChipsProps<T extends string> {
+type ChoiceChipsProps<T extends string | number> = {
   options: readonly T[];
   labels: Record<T, string>;
-  value: T;
-  onChange: (value: T) => void;
-}
+} & (
+  | {
+      /** One selected (default). */
+      multiple?: false;
+      value: T | null;
+      onChange: (value: T) => void;
+    }
+  | {
+      /** Any number selected; tapping a pill toggles it. */
+      multiple: true;
+      value: readonly T[];
+      onChange: (value: T[]) => void;
+    }
+);
 
-/** A row of pills; exactly one is selected. */
-export function ChoiceChips<T extends string>({
-  options,
-  labels,
-  value,
-  onChange,
-}: ChoiceChipsProps<T>) {
+/** A row of pills: one selected, or several with `multiple`. */
+export function ChoiceChips<T extends string | number>(props: ChoiceChipsProps<T>) {
+  const { options, labels } = props;
   const colors = useColors();
 
+  const isSelected = (option: T) =>
+    props.multiple ? props.value.includes(option) : props.value === option;
+
+  const press = (option: T) => {
+    if (props.multiple) {
+      props.onChange(
+        props.value.includes(option)
+          ? props.value.filter((v) => v !== option)
+          : [...props.value, option],
+      );
+    } else {
+      props.onChange(option);
+    }
+  };
+
   return (
-    <View role="radiogroup" style={styles.row}>
+    <View role={props.multiple ? 'group' : 'radiogroup'} style={styles.row}>
       {options.map((option) => {
-        const isSelected = option === value;
+        const selected = isSelected(option);
         return (
           <Pressable
             key={option}
-            onPress={() => onChange(option)}
-            role="radio"
-            accessibilityState={{ selected: isSelected }}
+            onPress={() => press(option)}
+            role={props.multiple ? 'checkbox' : 'radio'}
+            accessibilityState={props.multiple ? { checked: selected } : { selected }}
             style={({ pressed }) => [
               styles.chip,
               {
-                backgroundColor: isSelected ? colors.text.primary : colors.surface.top,
-                borderColor: isSelected ? colors.text.primary : colors.border.default,
+                backgroundColor: selected ? colors.text.primary : colors.surface.top,
+                borderColor: selected ? colors.text.primary : colors.border.default,
               },
               pressed && styles.pressed,
             ]}>
             <Text
               style={[
                 styles.chipText,
-                { color: isSelected ? colors.text.inverted : colors.text.secondary },
+                { color: selected ? colors.text.inverted : colors.text.secondary },
               ]}>
               {labels[option]}
             </Text>

@@ -8,7 +8,7 @@ const MOCK_DELAY_MS = 400;
  * runs the real request. Use it inside a service function:
  *
  * @example
- * export const getUser = () => withMock(MOCK_USER, () => getRequest<UserApiResponse>('/user/'));
+ * export const getTasks = () => withMock(MOCK_TASKS, () => getRequest<TaskApiResponse[]>('/tasks/'));
  *
  * `mock` can also be a function, run only when mocking: for mocks that compute or change
  * something (like a PATCH). Throwing an `ApiError` in it fakes a failed request.

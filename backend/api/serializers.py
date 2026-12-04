@@ -1,0 +1,217 @@
+from django.contrib.auth import get_user_model
+from rest_framework import serializers
+
+from accounts.validators import (
+    validate_task_ciphertext,
+    validate_task_nonce,
+    validate_wrapped_task_key,
+    validate_wrapped_task_key_nonce,
+)
+
+from .models import Task, TaskAssignment, Team, TeamMembership
+
+User = get_user_model()
+
+
+class TeamMemberSerializer(serializers.ModelSerializer):
+    """
+    One member of a team. Includes `public_key` so the app can lock a task key
+    for them (E2EE) without another request.
+    """
+
+    id = serializers.IntegerField(source='user.id')
+    username = serializers.CharField(source='user.username')
+    email = serializers.EmailField(source='user.email')
+    public_key = serializers.CharField(source='user.public_key')
+
+    class Meta:
+        model = TeamMembership
+        fields = ('id', 'username', 'email', 'public_key', 'role', 'joined_at')
+        read_only_fields = fields
+
+
+class TeamSerializer(serializers.ModelSerializer):
+    """A team with its members, oldest member first."""
+
+    created_by = serializers.IntegerField(source='created_by_id', read_only=True)
+    members = TeamMemberSerializer(source='memberships', many=True, read_only=True)
+
+    class Meta:
+        model = Team
+        fields = ('id', 'name', 'created_by', 'created_at', 'members')
+        read_only_fields = ('id', 'created_by', 'created_at', 'members')
+
+
+class TeamCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+
+    def validate_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError('Team name cannot be empty.')
+        return cleaned
+
+
+class TeamMemberAddSerializer(serializers.Serializer):
+    """Who to add: exactly one of `email` or `username`."""
+
+    email = serializers.EmailField(required=False)
+    username = serializers.CharField(required=False, max_length=150)
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        username = (attrs.get('username') or '').strip()
+        if bool(email) == bool(username):
+            raise serializers.ValidationError('Send exactly one of "email" or "username".')
+
+        lookup = {'email__iexact': email} if email else {'username': username}
+        # Only active human accounts can be team members.
+        user = User.objects.filter(is_active=True, is_agent=False, **lookup).first()
+        if user is None:
+            raise serializers.ValidationError({'detail': 'No user with that email or username.'})
+        attrs['user'] = user
+        return attrs
+
+
+class TaskUserSerializer(serializers.ModelSerializer):
+    """Someone a task refers to (owner, assignee, key wrapper), for names and avatars."""
+
+    class Meta:
+        model = User
+        fields = ('id', 'username', 'image_url', 'public_key')
+        read_only_fields = fields
+
+
+class TaskAssignmentSerializer(serializers.ModelSerializer):
+    """One link of the delegation chain."""
+
+    task = serializers.IntegerField(source='task_id')
+    assigned_by = serializers.IntegerField(source='assigned_by_id')
+    assignee = serializers.IntegerField(source='assignee_id')
+    via_team = serializers.IntegerField(source='via_team_id', allow_null=True)
+    parent = serializers.IntegerField(source='parent_id', allow_null=True)
+
+    class Meta:
+        model = TaskAssignment
+        fields = (
+            'id', 'task', 'assigned_by', 'assignee', 'via_team', 'parent',
+            'state', 'created_at', 'updated_at',
+        )
+        read_only_fields = fields
+
+
+class EncryptedTaskSerializer(serializers.ModelSerializer):
+    """
+    A task as stored: title and description only as `ciphertext` + `nonce`.
+
+    `task_key` is the reader's own locked copy of the task key, the only one they
+    can open: the view prefetches the task's keys for the reader as `my_keys`.
+    """
+
+    team = serializers.IntegerField(source='team_id')
+    team_name = serializers.CharField(source='team.name')
+    created_by = serializers.IntegerField(source='created_by_id')
+    completed_by = serializers.IntegerField(source='completed_by_id', allow_null=True)
+    task_key = serializers.SerializerMethodField()
+    assignments = TaskAssignmentSerializer(many=True)
+
+    class Meta:
+        model = Task
+        fields = (
+            'id', 'team', 'team_name', 'created_by', 'ciphertext', 'nonce',
+            'start_date', 'end_date', 'priority', 'status',
+            'delegation_count', 'completed_by', 'completed_at',
+            'created_at', 'updated_at', 'task_key', 'assignments',
+        )
+        read_only_fields = fields
+
+    def get_task_key(self, task):
+        key = next(iter(task.my_keys), None)
+        if key is None:
+            return None
+        return {
+            'encrypted_key': key.encrypted_key,
+            'key_nonce': key.key_nonce,
+            'wrapped_by': key.wrapped_by_id,
+            'wrapped_by_public_key': key.wrapped_by.public_key,
+        }
+
+
+class TaskKeyWriteSerializer(serializers.Serializer):
+    """The task key, locked by the creator for one reader (`crypto_box`)."""
+
+    user = serializers.IntegerField()
+    encrypted_key = serializers.CharField(trim_whitespace=False)
+    key_nonce = serializers.CharField(trim_whitespace=False)
+
+    def validate_encrypted_key(self, value: str) -> str:
+        return validate_wrapped_task_key(value)
+
+    def validate_key_nonce(self, value: str) -> str:
+        return validate_wrapped_task_key_nonce(value)
+
+
+class TaskCreateSerializer(serializers.Serializer):
+    """
+    `POST /tasks/`. Title and description arrive only encrypted. `keys` must hold
+    exactly one locked task key per reader: the creator plus every assignee.
+
+    Expects `context['user']`, the creator.
+    """
+
+    team = serializers.IntegerField()
+    ciphertext = serializers.CharField(trim_whitespace=False)
+    nonce = serializers.CharField(trim_whitespace=False)
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    priority = serializers.ChoiceField(choices=Task.Priority.choices, default=Task.Priority.MEDIUM)
+    status = serializers.ChoiceField(choices=Task.Status.choices, default=Task.Status.TODO)
+    assignees = serializers.ListField(
+        child=serializers.IntegerField(), required=False, default=list, max_length=50
+    )
+    keys = TaskKeyWriteSerializer(many=True)
+
+    def validate_ciphertext(self, value: str) -> str:
+        return validate_task_ciphertext(value)
+
+    def validate_nonce(self, value: str) -> str:
+        return validate_task_nonce(value)
+
+    def validate_team(self, value: int) -> Team:
+        team = Team.objects.filter(pk=value, members=self.context['user']).first()
+        if team is None:
+            raise serializers.ValidationError('Not one of your teams.')
+        return team
+
+    def validate(self, attrs):
+        creator = self.context['user']
+        team = attrs['team']
+
+        if attrs['end_date'] < attrs['start_date']:
+            raise serializers.ValidationError({'end_date': "Can't be before start_date."})
+
+        assignee_ids = attrs['assignees']
+        if len(set(assignee_ids)) != len(assignee_ids):
+            raise serializers.ValidationError({'assignees': 'Each person can be listed once.'})
+        if creator.id in assignee_ids:
+            raise serializers.ValidationError({'assignees': "You can't assign a task to yourself."})
+        assignees = list(
+            User.objects.filter(
+                id__in=assignee_ids, teams=team, is_active=True, is_agent=False
+            )
+        )
+        if len(assignees) != len(assignee_ids):
+            raise serializers.ValidationError(
+                {'assignees': 'Everyone assigned must be an active member of the team.'}
+            )
+
+        # Exactly one key per reader, and nobody else gets one.
+        readers = {creator.id, *assignee_ids}
+        key_users = [key['user'] for key in attrs['keys']]
+        if len(set(key_users)) != len(key_users) or set(key_users) != readers:
+            raise serializers.ValidationError(
+                {'keys': 'Send exactly one key for you and one for each assignee.'}
+            )
+
+        attrs['assignees'] = sorted(assignees, key=lambda user: assignee_ids.index(user.id))
+        return attrs

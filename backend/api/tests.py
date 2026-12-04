@@ -1,11 +1,23 @@
+import base64
 from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.test import TestCase
+from rest_framework.test import APITestCase
 
-from .models import Task, TaskAssignment, TaskKey, Team, TeamMembership
+from accounts.models import AuditLog
+
+from .models import (
+    Notification,
+    Task,
+    TaskAssignment,
+    TaskKey,
+    TaskLog,
+    Team,
+    TeamMembership,
+)
 
 User = get_user_model()
 
@@ -43,7 +55,6 @@ class TaskModelConstraintTests(TestCase):
         task = self.make_task()
         self.assertEqual(task.status, 'todo')
         self.assertEqual(task.priority, 'medium')
-        self.assertEqual(task.progress, 0)
         self.assertEqual(task.delegation_count, 0)
 
     def test_status_values_use_the_apps_spelling(self):
@@ -56,9 +67,6 @@ class TaskModelConstraintTests(TestCase):
         TeamMembership.objects.create(user=self.y, team=self.team)
         self.assert_rejected(lambda: TeamMembership.objects.create(user=self.y, team=self.team))
         self.assertEqual(list(self.y.teams.all()), [self.team])
-
-    def test_progress_cannot_exceed_100(self):
-        self.assert_rejected(lambda: self.make_task(progress=101))
 
     def test_end_date_cannot_be_before_start_date(self):
         self.assert_rejected(
@@ -100,3 +108,377 @@ class TaskModelConstraintTests(TestCase):
         task.delete()
         self.assertFalse(TaskAssignment.objects.exists())
         self.assertFalse(TaskKey.objects.exists())
+
+
+class TeamEndpointTests(APITestCase):
+    """`/api/teams/`: list, create, detail and adding members."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.ana, cls.ben, cls.cara = (
+            User.objects.create_user(
+                email=f'{name}@example.com',
+                username=name,
+                password='unused-in-tests',
+                public_key=f'{name}-public-key',
+            )
+            for name in ('ana', 'ben', 'cara')
+        )
+
+    def create_team(self, user, name='Design'):
+        self.client.force_authenticate(user)
+        res = self.client.post('/api/teams/', {'name': name}, format='json')
+        self.assertEqual(res.status_code, 201, res.content)
+        return res.json()
+
+    def test_requires_authentication(self):
+        self.assertEqual(self.client.get('/api/teams/').status_code, 401)
+        self.assertEqual(self.client.post('/api/teams/', {'name': 'X'}).status_code, 401)
+
+    def test_create_makes_me_owner_and_audits(self):
+        team = self.create_team(self.ana, name='  Design  ')
+
+        self.assertEqual(team['name'], 'Design')
+        self.assertEqual(team['created_by'], self.ana.id)
+        self.assertEqual(len(team['members']), 1)
+        owner = team['members'][0]
+        self.assertEqual(owner['id'], self.ana.id)
+        self.assertEqual(owner['role'], 'owner')
+        self.assertEqual(owner['public_key'], 'ana-public-key')
+
+        entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_CREATED).last()
+        self.assertEqual(entry.actor, self.ana)
+        self.assertEqual(entry.details, {'team_id': team['id']})
+
+    def test_create_rejects_blank_name(self):
+        self.client.force_authenticate(self.ana)
+        res = self.client.post('/api/teams/', {'name': '   '}, format='json')
+        self.assertEqual(res.status_code, 400)
+
+    def test_list_and_detail_only_show_my_teams(self):
+        design = self.create_team(self.ana, 'Design')
+        backend = self.create_team(self.ben, 'Backend')
+
+        self.client.force_authenticate(self.ana)
+        listed = self.client.get('/api/teams/').json()
+        self.assertEqual([t['id'] for t in listed], [design['id']])
+
+        self.assertEqual(self.client.get(f"/api/teams/{design['id']}/").status_code, 200)
+        # Someone else's team looks like it doesn't exist.
+        self.assertEqual(self.client.get(f"/api/teams/{backend['id']}/").status_code, 404)
+
+    def test_owner_adds_members_by_email_or_username(self):
+        team = self.create_team(self.ana)
+        url = f"/api/teams/{team['id']}/members/"
+
+        res = self.client.post(url, {'email': 'BEN@example.com'}, format='json')
+        self.assertEqual(res.status_code, 201, res.content)
+        res = self.client.post(url, {'username': 'cara'}, format='json')
+        self.assertEqual(res.status_code, 201, res.content)
+
+        members = res.json()['members']
+        self.assertEqual([m['id'] for m in members], [self.ana.id, self.ben.id, self.cara.id])
+        self.assertEqual([m['role'] for m in members], ['owner', 'member', 'member'])
+
+        # Ben now sees the team too.
+        self.client.force_authenticate(self.ben)
+        self.assertEqual([t['id'] for t in self.client.get('/api/teams/').json()], [team['id']])
+
+        entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_MEMBER_ADDED).last()
+        self.assertEqual(entry.actor, self.ana)
+        self.assertEqual(entry.details, {'team_id': team['id'], 'member_id': self.cara.id})
+
+    def test_add_member_errors(self):
+        team = self.create_team(self.ana)
+        url = f"/api/teams/{team['id']}/members/"
+
+        # Unknown user, both or neither identifier, already a member.
+        self.assertEqual(self.client.post(url, {'email': 'nobody@example.com'}).status_code, 400)
+        self.assertEqual(
+            self.client.post(url, {'email': 'ben@example.com', 'username': 'ben'}).status_code,
+            400,
+        )
+        self.assertEqual(self.client.post(url, {}).status_code, 400)
+        self.assertEqual(self.client.post(url, {'username': 'ana'}).status_code, 400)
+
+        # A plain member can't add people; an outsider can't even see the team.
+        self.client.post(url, {'username': 'ben'})
+        self.client.force_authenticate(self.ben)
+        self.assertEqual(self.client.post(url, {'username': 'cara'}).status_code, 403)
+        self.client.force_authenticate(self.cara)
+        self.assertEqual(self.client.post(url, {'username': 'cara'}).status_code, 404)
+
+
+class TaskReadEndpointTests(APITestCase):
+    """`GET /api/tasks/` and `/api/tasks/<id>/`: only tasks with a key for me, as ciphertext."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.x, cls.y, cls.z = (
+            User.objects.create_user(
+                email=f'{name}@example.com',
+                username=name,
+                password='unused-in-tests',
+                public_key=f'{name}-public-key',
+            )
+            for name in ('x', 'y', 'z')
+        )
+        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        # X creates the task and assigns it to Y; both get a locked copy of the key.
+        cls.task = Task.objects.create(
+            team=cls.team,
+            created_by=cls.x,
+            ciphertext='Y2lwaGVydGV4dA==',
+            nonce='bm9uY2U=',
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 5),
+            priority=Task.Priority.HIGH,
+            status=Task.Status.IN_PROGRESS,
+        )
+        cls.assignment = TaskAssignment.objects.create(
+            task=cls.task, assigned_by=cls.x, assignee=cls.y
+        )
+        for reader, tag in ((cls.x, 'x'), (cls.y, 'y')):
+            TaskKey.objects.create(
+                task=cls.task,
+                user=reader,
+                encrypted_key=f'key-for-{tag}',
+                key_nonce=f'nonce-for-{tag}',
+                wrapped_by=cls.x,
+            )
+
+    def test_requires_authentication(self):
+        self.assertEqual(self.client.get('/api/tasks/').status_code, 401)
+        self.assertEqual(self.client.get(f'/api/tasks/{self.task.id}/').status_code, 401)
+
+    def test_list_returns_ciphertext_my_key_chain_and_users(self):
+        self.client.force_authenticate(self.y)
+        body = self.client.get('/api/tasks/').json()
+
+        self.assertEqual(len(body['tasks']), 1)
+        task = body['tasks'][0]
+        self.assertEqual(task['id'], self.task.id)
+        self.assertEqual(task['team'], self.team.id)
+        self.assertEqual(task['team_name'], 'Group A')
+        self.assertEqual(task['created_by'], self.x.id)
+        self.assertEqual(task['ciphertext'], 'Y2lwaGVydGV4dA==')
+        self.assertEqual(task['nonce'], 'bm9uY2U=')
+        self.assertEqual(task['start_date'], '2026-12-01')
+        self.assertEqual(task['end_date'], '2026-12-05')
+        self.assertEqual((task['priority'], task['status']), ('high', 'in-progress'))
+        self.assertNotIn('progress', task)
+        self.assertNotIn('title', task)
+        self.assertNotIn('description', task)
+
+        # Only Y's own copy of the key, plus who locked it.
+        self.assertEqual(
+            task['task_key'],
+            {
+                'encrypted_key': 'key-for-y',
+                'key_nonce': 'nonce-for-y',
+                'wrapped_by': self.x.id,
+                'wrapped_by_public_key': 'x-public-key',
+            },
+        )
+        self.assertEqual(len(task['assignments']), 1)
+        link = task['assignments'][0]
+        self.assertEqual((link['assigned_by'], link['assignee'], link['parent']), (self.x.id, self.y.id, None))
+        self.assertEqual(link['state'], 'received')
+
+        self.assertEqual(
+            body['users'],
+            [
+                {'id': self.x.id, 'username': 'x', 'image_url': '', 'public_key': 'x-public-key'},
+                {'id': self.y.id, 'username': 'y', 'image_url': '', 'public_key': 'y-public-key'},
+            ],
+        )
+
+    def test_creator_gets_their_own_key(self):
+        self.client.force_authenticate(self.x)
+        task = self.client.get('/api/tasks/').json()['tasks'][0]
+        self.assertEqual(task['task_key']['encrypted_key'], 'key-for-x')
+
+    def test_tasks_without_my_key_are_invisible(self):
+        self.client.force_authenticate(self.z)
+        self.assertEqual(self.client.get('/api/tasks/').json(), {'tasks': [], 'users': []})
+        self.assertEqual(self.client.get(f'/api/tasks/{self.task.id}/').status_code, 404)
+
+    def test_detail(self):
+        self.client.force_authenticate(self.y)
+        body = self.client.get(f'/api/tasks/{self.task.id}/').json()
+        self.assertEqual(body['task']['id'], self.task.id)
+        self.assertEqual(body['task']['task_key']['encrypted_key'], 'key-for-y')
+        self.assertEqual([u['id'] for u in body['users']], [self.x.id, self.y.id])
+        self.assertEqual(self.client.get('/api/tasks/999999/').status_code, 404)
+
+    def test_list_query_count_does_not_grow_with_tasks(self):
+        self.client.force_authenticate(self.x)
+        for _ in range(5):
+            extra = Task.objects.create(
+                team=self.team, created_by=self.x, ciphertext='Yw==', nonce='bg==',
+                start_date=date(2026, 12, 1), end_date=date(2026, 12, 2),
+            )
+            TaskKey.objects.create(
+                task=extra, user=self.x, encrypted_key='k', key_nonce='n', wrapped_by=self.x
+            )
+        # Tasks, my keys (+ who locked them), assignments, users: fixed, however many tasks.
+        with self.assertNumQueries(4):
+            res = self.client.get('/api/tasks/')
+        self.assertEqual(len(res.json()['tasks']), 6)
+
+
+def _b64(size: int, fill: int) -> str:
+    return base64.b64encode(bytes([fill]) * size).decode('ascii')
+
+
+class TaskCreateEndpointTests(APITestCase):
+    """`POST /api/tasks/`: encrypted content, one key per reader, team rules."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.x, cls.y, cls.z, cls.outsider = (
+            User.objects.create_user(
+                email=f'{name}@example.com',
+                username=name,
+                password='unused-in-tests',
+                public_key=f'{name}-public-key',
+            )
+            for name in ('x', 'y', 'z', 'outsider')
+        )
+        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        for member in (cls.x, cls.y, cls.z):
+            TeamMembership.objects.create(user=member, team=cls.team)
+
+    def key_for(self, user, fill=0x10):
+        return {'user': user.id, 'encrypted_key': _b64(48, fill), 'key_nonce': _b64(24, fill)}
+
+    def payload(self, **overrides):
+        data = {
+            'team': self.team.id,
+            'ciphertext': _b64(40, 0x01),
+            'nonce': _b64(24, 0x02),
+            'start_date': '2026-12-01',
+            'end_date': '2026-12-05',
+            'priority': 'high',
+            'status': 'todo',
+            'assignees': [self.y.id, self.z.id],
+            'keys': [self.key_for(self.x), self.key_for(self.y, 0x11), self.key_for(self.z, 0x12)],
+        }
+        data.update(overrides)
+        return data
+
+    def post(self, data, user=None):
+        self.client.force_authenticate(user or self.x)
+        return self.client.post('/api/tasks/', data, format='json')
+
+    def test_requires_authentication(self):
+        self.assertEqual(self.client.post('/api/tasks/', self.payload(), format='json').status_code, 401)
+
+    def test_creates_task_keys_chain_log_and_notifications(self):
+        res = self.post(self.payload())
+        self.assertEqual(res.status_code, 201, res.content)
+        body = res.json()
+        task = Task.objects.get(pk=body['task']['id'])
+
+        self.assertEqual(task.created_by, self.x)
+        self.assertEqual(task.team, self.team)
+        self.assertEqual(task.ciphertext, _b64(40, 0x01))
+        self.assertEqual((task.priority, task.status, task.delegation_count), ('high', 'todo', 0))
+        self.assertIsNone(task.completed_at)
+
+        keys = {key.user_id: key for key in task.keys.all()}
+        self.assertEqual(set(keys), {self.x.id, self.y.id, self.z.id})
+        self.assertTrue(all(key.wrapped_by_id == self.x.id for key in keys.values()))
+
+        links = list(task.assignments.order_by('id'))
+        self.assertEqual([(l.assigned_by_id, l.assignee_id, l.parent_id) for l in links],
+                         [(self.x.id, self.y.id, None), (self.x.id, self.z.id, None)])
+
+        self.assertEqual(
+            list(task.logs.values_list('event', 'target_user')),
+            [('created', None), ('assigned', self.y.id), ('assigned', self.z.id)],
+        )
+        self.assertEqual(
+            sorted(Notification.objects.filter(task=task).values_list('user', 'type')),
+            sorted([(self.y.id, 'assigned'), (self.z.id, 'assigned')]),
+        )
+
+        # The answer is the creator's view of the new task.
+        self.assertEqual(body['task']['task_key']['encrypted_key'], _b64(48, 0x10))
+        self.assertEqual(len(body['task']['assignments']), 2)
+        self.assertEqual([u['id'] for u in body['users']], [self.x.id, self.y.id, self.z.id])
+
+        # Assignees can now read it.
+        self.client.force_authenticate(self.y)
+        self.assertEqual([t['id'] for t in self.client.get('/api/tasks/').json()['tasks']], [task.id])
+
+    def test_creates_task_without_assignees(self):
+        res = self.post(self.payload(assignees=[], keys=[self.key_for(self.x)]))
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(res.json()['task']['assignments'], [])
+
+    def test_done_at_creation_records_completion(self):
+        res = self.post(self.payload(status='done'))
+        self.assertEqual(res.status_code, 201, res.content)
+        task = Task.objects.get(pk=res.json()['task']['id'])
+        self.assertEqual(task.completed_by, self.x)
+        self.assertIsNotNone(task.completed_at)
+
+    def test_rejects_team_i_am_not_in(self):
+        other = Team.objects.create(name='Other', created_by=self.outsider)
+        res = self.post(self.payload(team=other.id))
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('team', res.json())
+
+    def test_rejects_bad_assignees(self):
+        cases = {
+            'outsider': [self.y.id, self.outsider.id],
+            'self': [self.x.id],
+            'duplicate': [self.y.id, self.y.id],
+            'unknown': [999999],
+        }
+        for name, assignees in cases.items():
+            with self.subTest(name):
+                res = self.post(self.payload(assignees=assignees))
+                self.assertEqual(res.status_code, 400, res.content)
+                self.assertIn('assignees', res.json())
+
+    def test_requires_exactly_one_key_per_reader(self):
+        cases = {
+            'missing creator': [self.key_for(self.y), self.key_for(self.z)],
+            'missing assignee': [self.key_for(self.x), self.key_for(self.y)],
+            'extra reader': [
+                self.key_for(self.x), self.key_for(self.y), self.key_for(self.z),
+                self.key_for(self.outsider),
+            ],
+            'duplicate': [
+                self.key_for(self.x), self.key_for(self.x), self.key_for(self.y),
+                self.key_for(self.z),
+            ],
+        }
+        for name, keys in cases.items():
+            with self.subTest(name):
+                res = self.post(self.payload(keys=keys))
+                self.assertEqual(res.status_code, 400, res.content)
+                self.assertIn('keys', res.json())
+
+    def test_rejects_malformed_crypto_fields_and_dates(self):
+        bad_key = {**self.key_for(self.x), 'encrypted_key': _b64(32, 0x10)}
+        cases = {
+            'ciphertext': {'ciphertext': 'not base64!'},
+            'nonce': {'nonce': _b64(12, 0x02)},
+            'keys': {'keys': [bad_key, self.key_for(self.y), self.key_for(self.z)]},
+            'end_date': {'end_date': '2026-11-30'},
+        }
+        for field, overrides in cases.items():
+            with self.subTest(field):
+                res = self.post(self.payload(**overrides))
+                self.assertEqual(res.status_code, 400, res.content)
+                self.assertIn(field, res.json())
+        self.assertFalse(Task.objects.exists())
+
+    def test_plaintext_fields_are_ignored(self):
+        res = self.post(self.payload(title='Secret title', description='Secret body'))
+        self.assertEqual(res.status_code, 201, res.content)
+        task = Task.objects.get(pk=res.json()['task']['id'])
+        self.assertNotIn('Secret', str(task.__dict__))

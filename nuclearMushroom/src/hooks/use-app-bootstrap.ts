@@ -4,12 +4,14 @@ import { setSessionExpiredListener } from '@/services/api/client';
 import { useAppDispatch } from '@/store';
 import { handleSessionExpiredThunk, hydrateAuthSession } from '@/store/auth/auth.thunks';
 import { fetchTasks } from '@/store/tasks/tasks.thunks';
+import { fetchTeams } from '@/store/teams/teams.thunks';
+import { fetchUser } from '@/store/user/user.thunks';
 
 /**
  * Runs the app's startup work once and reports when it's done:
  * 1. Wires the API client's session-expired callback to reset Redux auth state.
  * 2. Rehydrates the session securely by verifying `expo-secure-store`.
- * 3. Fetches tasks only when a valid authenticated session is present.
+ * 3. With a valid session, refreshes the profile, teams and tasks (in parallel).
  */
 export function useAppBootstrap(): { isReady: boolean } {
   const dispatch = useAppDispatch();
@@ -28,7 +30,18 @@ export function useAppBootstrap(): { isReady: boolean } {
         return;
       }
 
-      const tasksResult = await dispatch(fetchTasks());
+      const [userResult, teamsResult, tasksResult] = await Promise.all([
+        dispatch(fetchUser()),
+        dispatch(fetchTeams()),
+        dispatch(fetchTasks()),
+      ]);
+      // On failure the saved profile and tasks stay, so the app still opens offline.
+      if (__DEV__ && fetchUser.rejected.match(userResult)) {
+        console.warn('[bootstrap] fetchUser failed:', userResult.error);
+      }
+      if (__DEV__ && fetchTeams.rejected.match(teamsResult)) {
+        console.warn('[bootstrap] fetchTeams failed:', teamsResult.error);
+      }
       if (__DEV__ && fetchTasks.rejected.match(tasksResult)) {
         console.warn('[bootstrap] fetchTasks failed:', tasksResult.error);
       }

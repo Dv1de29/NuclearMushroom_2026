@@ -57,6 +57,10 @@ class User(AbstractUser):
     encrypted_private_key = models.TextField(blank=True, default='')
     private_key_nonce = models.TextField(blank=True, default='')
 
+    # Profile shown in the app (`GET /user/`). Both optional; empty until set.
+    role = models.CharField(max_length=100, blank=True, default='')
+    image_url = models.URLField(max_length=500, blank=True, default='')
+
     # Phase 2 AI-agent fields (inactive in Phase 1).
     is_agent = models.BooleanField(default=False)
     owner = models.ForeignKey(
@@ -93,6 +97,8 @@ class AuditLog(models.Model):
         LOGOUT = 'LOGOUT', 'Logout'
         KEY_SET = 'KEY_SET', 'Key Set'
         ACCESS_DENIED = 'ACCESS_DENIED', 'Access Denied'
+        TEAM_CREATED = 'TEAM_CREATED', 'Team Created'
+        TEAM_MEMBER_ADDED = 'TEAM_MEMBER_ADDED', 'Team Member Added'
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -24,6 +24,15 @@ class UserSummarySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CurrentUserSerializer(serializers.ModelSerializer):
+    """The signed-in user's own profile (`GET /user/`). No key backup or secrets."""
+
+    class Meta:
+        model = User
+        fields = ('id', 'username', 'email', 'public_key', 'role', 'image_url')
+        read_only_fields = fields
+
+
 class UserPublicKeySerializer(serializers.ModelSerializer):
     class Meta:
         model = User

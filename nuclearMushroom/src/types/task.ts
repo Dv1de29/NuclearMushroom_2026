@@ -38,8 +38,8 @@ export interface Task {
   description: string;
   priority: TaskPriority;
   status: TaskStatus;
-  /** Completion, 0–100. */
-  progress: number;
+  /** Set for tasks from the backend; mock tasks only have a name. */
+  teamId?: number;
   teamName: string;
   /** Who created the task. */
   owner: TaskPerson;
@@ -60,15 +60,16 @@ export type TaskChanges = Partial<
     | 'description'
     | 'priority'
     | 'status'
-    | 'progress'
     | 'teamName'
     | 'startDate'
     | 'endDate'
   >
 >;
 
-/** What the Add Task form fills in; the server adds the id, owner and progress. */
-export type NewTask = Pick<
-  Task,
-  'title' | 'description' | 'priority' | 'status' | 'teamName' | 'startDate' | 'endDate'
->;
+/** What the Add Task form fills in; the server adds the id and owner. */
+export interface NewTask
+  extends Pick<Task, 'title' | 'description' | 'priority' | 'status' | 'startDate' | 'endDate'> {
+  teamId: number;
+  /** Team members to assign it to (not yourself); may be empty. */
+  assigneeIds: number[];
+}
