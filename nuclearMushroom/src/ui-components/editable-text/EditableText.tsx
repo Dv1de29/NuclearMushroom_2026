@@ -10,6 +10,8 @@ interface EditableTextProps {
   value: string;
   /** Called with the new text when editing stops and something changed. */
   onSave: (text: string) => void;
+  /** Called on every keystroke, for a form that needs the text before editing stops. */
+  onChangeText?: (text: string) => void;
   placeholder: string;
   accessibilityLabel: string;
   /** Typography of the text it stands in for (size, line height, weight). */
@@ -32,6 +34,7 @@ interface EditableTextProps {
 export function EditableText({
   value,
   onSave,
+  onChangeText,
   placeholder,
   accessibilityLabel,
   style,
@@ -74,7 +77,11 @@ export function EditableText({
   return (
     <TextInput
       value={draft}
-      onChangeText={(text) => setDraft(isSingleParagraph ? text.replace(/\n/g, ' ') : text)}
+      onChangeText={(text) => {
+        const next = isSingleParagraph ? text.replace(/\n/g, ' ') : text;
+        setDraft(next);
+        onChangeText?.(next);
+      }}
       onBlur={finishEditing}
       multiline
       // Enter leaves the input in a single paragraph; otherwise it's a new line.

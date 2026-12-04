@@ -1,0 +1,1 @@
+export { PeoplePickerDrawer } from './PeoplePickerDrawer';

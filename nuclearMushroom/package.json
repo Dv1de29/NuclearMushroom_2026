@@ -55,7 +55,8 @@
     "android": "expo run:android",
     "lint": "expo lint",
     "test": "node --experimental-transform-types --test tests/auth.test.mjs",
-    "android:device": "expo run:android --device"
+    "android:device": "npm run android:usb-ports && REACT_NATIVE_PACKAGER_HOSTNAME=localhost expo run:android --device",
+    "android:usb-ports": "ADB=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb; $ADB reverse tcp:8081 tcp:8081 && $ADB reverse tcp:8000 tcp:8000"
   },
   "private": true
 }

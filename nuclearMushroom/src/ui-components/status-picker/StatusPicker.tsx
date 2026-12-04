@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-n
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import { TASK_STATUSES, type TaskStatus } from '@/types/task';
-import { StatusTag } from '@/ui-components';
+import { StatusTag } from '../status-tag';
 
 import { MENU_HEIGHT_ESTIMATE, MENU_OFFSET, MENU_WIDTH, styles } from './styles';
 

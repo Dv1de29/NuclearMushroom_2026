@@ -1,0 +1,1 @@
+export { TaskPropertyRow } from './TaskPropertyRow';

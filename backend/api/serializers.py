@@ -201,14 +201,20 @@ class TaskCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({'assignees': 'Each person can be listed once.'})
         if creator.id in assignee_ids:
             raise serializers.ValidationError({'assignees': "You can't assign a task to yourself."})
+        # Like delegating: team members ranked the same as the creator or lower.
+        my_role = TeamMembership.role_of(creator, team.id)
         assignees = list(
             User.objects.filter(
-                id__in=assignee_ids, teams=team, is_active=True, is_agent=False
+                id__in=assignee_ids,
+                team_memberships__team=team,
+                team_memberships__role__gte=my_role,
+                is_active=True,
+                is_agent=False,
             )
         )
         if len(assignees) != len(assignee_ids):
             raise serializers.ValidationError(
-                {'assignees': 'Everyone assigned must be an active member of the team.'}
+                {'assignees': 'You can only assign active team members ranked the same as you or lower.'}
             )
 
         # Exactly one key per reader, and nobody else gets one.
