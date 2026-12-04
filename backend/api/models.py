@@ -141,6 +141,9 @@ class TaskAssignment(models.Model):
     One person holding a task. Every delegation adds rows, linked by
     `parent`, which together form the chain drawn above the task card.
 
+    `state`: `working` from the moment you're given the task, `delegated`
+    once you've handed it on. Only a `working` row can delegate or complete.
+
     Rules (enforced in the delegate endpoint, inside one transaction):
     - Delegating hands off your place: your row becomes `delegated` and the
       new row's `parent` is yours.
@@ -152,7 +155,6 @@ class TaskAssignment(models.Model):
     """
 
     class State(models.TextChoices):
-        RECEIVED = 'received', 'Received'
         WORKING = 'working', 'Working'
         DELEGATED = 'delegated', 'Delegated'
 
@@ -179,7 +181,7 @@ class TaskAssignment(models.Model):
         related_name='children',
         help_text='The assignment this one was delegated from.',
     )
-    state = models.CharField(max_length=10, choices=State.choices, default=State.RECEIVED)
+    state = models.CharField(max_length=10, choices=State.choices, default=State.WORKING)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -272,7 +274,6 @@ class TaskLog(models.Model):
         UPDATED = 'updated', 'Updated'
         ASSIGNED = 'assigned', 'Assigned'
         DELEGATED = 'delegated', 'Delegated'
-        STARTED = 'started', 'Started'
         REVIEW_REQUESTED = 'review-requested', 'Review requested'
         COMPLETED = 'completed', 'Completed'
 

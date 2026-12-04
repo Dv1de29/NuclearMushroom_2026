@@ -283,7 +283,7 @@ class TaskReadEndpointTests(APITestCase):
         self.assertEqual(len(task['assignments']), 1)
         link = task['assignments'][0]
         self.assertEqual((link['assigned_by'], link['assignee'], link['parent']), (self.x.id, self.y.id, None))
-        self.assertEqual(link['state'], 'received')
+        self.assertEqual(link['state'], 'working')
 
         self.assertEqual(
             body['users'],
