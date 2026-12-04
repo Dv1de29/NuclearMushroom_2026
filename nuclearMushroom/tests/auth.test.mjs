@@ -505,3 +505,155 @@ test('withCaddyNetworkSecurityConfig gracefully no-ops when cert is missing and 
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('E2EE task crypto contract: X encrypts task -> wraps TaskKey for Y -> Y decrypts & branches/rewraps for Z and T', async () => {
+  const sodiumMod = await import('libsodium-wrappers-sumo');
+  const sodium = sodiumMod.default;
+  await sodium.ready;
+
+  const {
+    deriveAuthAndBackupKeys,
+    generateAndEncryptKeyPair,
+    decryptPrivateKeyBackup,
+    wipeKeyMaterial,
+  } = await import('@/crypto/authCrypto');
+  const {
+    generateTaskKey,
+    encryptTaskContent,
+    decryptTaskContent,
+    wrapTaskKeyForRecipient,
+    unwrapTaskKey,
+    rewrapTaskKeyForRecipients,
+  } = await import('@/crypto/taskCrypto');
+
+  // Onboard X, Y, Z, T, and unauthorized Eve via authCrypto
+  async function onboard(email, password) {
+    const derived = await deriveAuthAndBackupKeys(email, password, sodium);
+    const kp = await generateAndEncryptKeyPair(derived.backupKey, sodium);
+    // Simulate login backup decryption for Y/Z/T
+    const unlockedPriv = await decryptPrivateKeyBackup(
+      kp.encryptedPrivateKey,
+      kp.privateKeyNonce,
+      derived.backupKey,
+      kp.publicKey,
+      sodium,
+    );
+    wipeKeyMaterial(derived.backupKey);
+    return { publicKey: kp.publicKey, privateKey: unlockedPriv };
+  }
+
+  const [userX, userY, userZ, userT, userEve] = await Promise.all([
+    onboard('x@example.com', 'UserX-StrongPass-1!'),
+    onboard('y@example.com', 'UserY-StrongPass-2!'),
+    onboard('z@example.com', 'UserZ-StrongPass-3!'),
+    onboard('t@example.com', 'UserT-StrongPass-4!'),
+    onboard('eve@example.com', 'UserEve-StrongPass-5!'),
+  ]);
+
+  // 1. User X encrypts task content with fresh 256-bit taskKey
+  const taskKey = await generateTaskKey(sodium);
+  const original = {
+    title: 'Rotate Production Keys',
+    description: 'Zero-knowledge description: never sent in plaintext to Django.',
+  };
+  const encryptedTask = await encryptTaskContent(original, taskKey, sodium);
+  assertStrictStandardBase64Bytes(encryptedTask.nonce, 24, 'Task.nonce');
+  assert.equal(encryptedTask.nonce.length, 32, 'Task.nonce must fit CharField(max_length=32)');
+  assert.match(encryptedTask.ciphertext, STANDARD_BASE64_RE);
+  assert.ok(!encryptedTask.ciphertext.includes('Rotate'), 'Ciphertext must not leak plaintext');
+
+  // 2. User X wraps TaskKey for self (X) and initial assignee (Y)
+  const wrappedForY = await wrapTaskKeyForRecipient(
+    taskKey,
+    userY.publicKey,
+    userX.privateKey,
+    sodium,
+  );
+  assertStrictStandardBase64Bytes(wrappedForY.encrypted_key, 48, 'TaskKey.encrypted_key');
+  assertStrictStandardBase64Bytes(wrappedForY.key_nonce, 24, 'TaskKey.key_nonce');
+  assert.equal(wrappedForY.encrypted_key.length, 64, 'TaskKey.encrypted_key must fit CharField(max_length=64)');
+  assert.equal(wrappedForY.key_nonce.length, 32, 'TaskKey.key_nonce must fit CharField(max_length=32)');
+  wipeKeyMaterial(taskKey);
+
+  // 3. User Y unwraps TaskKey (using X's public_key as wrapped_by) and reads plaintext
+  const yTaskKey = await unwrapTaskKey(
+    wrappedForY.encrypted_key,
+    wrappedForY.key_nonce,
+    userX.publicKey,
+    userY.privateKey,
+    sodium,
+  );
+  const yPlaintext = await decryptTaskContent(
+    encryptedTask.ciphertext,
+    encryptedTask.nonce,
+    yTaskKey,
+    sodium,
+  );
+  assert.deepEqual(yPlaintext, original);
+  wipeKeyMaterial(yTaskKey);
+
+  // 4. User Y delegates/branches to Z and T by rewrapping TaskKey for both recipients
+  const rewrapped = await rewrapTaskKeyForRecipients(
+    wrappedForY,
+    userX.publicKey,
+    userY.privateKey,
+    [
+      { userId: 3, publicKey: userZ.publicKey },
+      { userId: 4, publicKey: userT.publicKey },
+    ],
+    sodium,
+  );
+  assert.equal(rewrapped.length, 2);
+  assert.notEqual(rewrapped[0].key_nonce, rewrapped[1].key_nonce, 'Each recipient must get a fresh nonce');
+
+  // Both Z and T unwrap using Y's public_key (wrapped_by) and decrypt identical plaintext
+  for (const [entry, recipient] of [
+    [rewrapped[0], userZ],
+    [rewrapped[1], userT],
+  ]) {
+    assertStrictStandardBase64Bytes(entry.encrypted_key, 48, 'rewrapped encrypted_key');
+    assertStrictStandardBase64Bytes(entry.key_nonce, 24, 'rewrapped key_nonce');
+    const unwrapped = await unwrapTaskKey(
+      entry.encrypted_key,
+      entry.key_nonce,
+      userY.publicKey,
+      recipient.privateKey,
+      sodium,
+    );
+    const decrypted = await decryptTaskContent(
+      encryptedTask.ciphertext,
+      encryptedTask.nonce,
+      unwrapped,
+      sodium,
+    );
+    assert.deepEqual(decrypted, original);
+    wipeKeyMaterial(unwrapped);
+  }
+
+  // 5. Unauthorized Eve cannot unwrap Y's or Z's TaskKey
+  await assert.rejects(() =>
+    unwrapTaskKey(
+      wrappedForY.encrypted_key,
+      wrappedForY.key_nonce,
+      userX.publicKey,
+      userEve.privateKey,
+      sodium,
+    ),
+  );
+
+  // 6. Tampered task ciphertext fails Poly1305 authentication
+  const rawCipher = Buffer.from(encryptedTask.ciphertext, 'base64');
+  rawCipher[0] ^= 0xff;
+  const tamperedB64 = rawCipher.toString('base64');
+  const zKeyCheck = await unwrapTaskKey(
+    rewrapped[0].encrypted_key,
+    rewrapped[0].key_nonce,
+    userY.publicKey,
+    userZ.privateKey,
+    sodium,
+  );
+  await assert.rejects(() =>
+    decryptTaskContent(tamperedB64, encryptedTask.nonce, zKeyCheck, sodium),
+  );
+  wipeKeyMaterial(zKeyCheck);
+});
