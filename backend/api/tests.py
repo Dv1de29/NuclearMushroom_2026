@@ -354,7 +354,6 @@ class TaskCreateEndpointTests(APITestCase):
 
     def payload(self, **overrides):
         data = {
-            'team': self.team.id,
             'ciphertext': _b64(40, 0x01),
             'nonce': _b64(24, 0x02),
             'start_date': '2026-12-01',
@@ -424,9 +423,24 @@ class TaskCreateEndpointTests(APITestCase):
         self.assertEqual(task.completed_by, self.x)
         self.assertIsNotNone(task.completed_at)
 
-    def test_rejects_team_i_am_not_in(self):
+    def test_task_goes_to_my_team_whatever_is_sent(self):
         other = Team.objects.create(name='Other', created_by=self.outsider)
+        TeamMembership.objects.create(user=self.outsider, team=other)
         res = self.post(self.payload(team=other.id))
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(Task.objects.get(pk=res.json()['task']['id']).team, self.team)
+
+    def test_my_team_is_the_one_i_joined_first(self):
+        later = Team.objects.create(name='Later', created_by=self.y)
+        TeamMembership.objects.create(user=self.x, team=later)
+        self.assertEqual(Team.of_user(self.x), self.team)
+        self.client.force_authenticate(self.x)
+        self.assertEqual(self.client.get('/api/user/').json()['team'], self.team.id)
+
+    def test_rejects_creator_without_team(self):
+        res = self.post(
+            self.payload(assignees=[], keys=[self.key_for(self.outsider)]), self.outsider
+        )
         self.assertEqual(res.status_code, 400)
         self.assertIn('team', res.json())
 
@@ -482,3 +496,136 @@ class TaskCreateEndpointTests(APITestCase):
         self.assertEqual(res.status_code, 201, res.content)
         task = Task.objects.get(pk=res.json()['task']['id'])
         self.assertNotIn('Secret', str(task.__dict__))
+
+
+class TaskUpdateEndpointTests(APITestCase):
+    """`PATCH /api/tasks/<id>/`: who may edit, validation, status side effects."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.x, cls.y, cls.z, cls.outsider = (
+            User.objects.create_user(
+                email=f'{name}@example.com',
+                username=name,
+                password='unused-in-tests',
+                public_key=f'{name}-public-key',
+            )
+            for name in ('x', 'y', 'z', 'outsider')
+        )
+        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        # X creates it and gives it to Y, who hands it on to Z.
+        cls.task = Task.objects.create(
+            team=cls.team,
+            created_by=cls.x,
+            ciphertext=_b64(40, 0x01),
+            nonce=_b64(24, 0x02),
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 5),
+            priority=Task.Priority.MEDIUM,
+            status=Task.Status.TODO,
+        )
+        cls.y_link = TaskAssignment.objects.create(
+            task=cls.task, assigned_by=cls.x, assignee=cls.y,
+            state=TaskAssignment.State.DELEGATED,
+        )
+        cls.z_link = TaskAssignment.objects.create(
+            task=cls.task, assigned_by=cls.y, assignee=cls.z, parent=cls.y_link,
+        )
+        for reader in (cls.x, cls.y, cls.z):
+            TaskKey.objects.create(
+                task=cls.task, user=reader,
+                encrypted_key=_b64(48, 0x10), key_nonce=_b64(24, 0x11), wrapped_by=cls.x,
+            )
+
+    def patch(self, data, user=None):
+        self.client.force_authenticate(user or self.x)
+        return self.client.patch(f'/api/tasks/{self.task.id}/', data, format='json')
+
+    def test_requires_authentication(self):
+        response = self.client.patch(f'/api/tasks/{self.task.id}/', {'priority': 'high'})
+        self.assertEqual(response.status_code, 401)
+
+    def test_who_can_edit(self):
+        self.assertEqual(self.patch({'priority': 'high'}, self.outsider).status_code, 404)
+        # Y handed it on: can still read it, but not edit it.
+        self.assertEqual(self.patch({'priority': 'high'}, self.y).status_code, 403)
+        self.assertEqual(self.patch({'priority': 'high'}, self.z).status_code, 200)
+        self.assertEqual(self.patch({'priority': 'low'}, self.x).status_code, 200)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.priority, Task.Priority.LOW)
+
+    def test_answers_like_detail(self):
+        response = self.patch({'priority': 'high'})
+        self.assertEqual(set(response.data), {'task', 'users'})
+        self.assertEqual(response.data['task']['priority'], 'high')
+        self.assertEqual(
+            {u['id'] for u in response.data['users']}, {self.x.id, self.y.id, self.z.id}
+        )
+
+    def test_content_change_logs_field_names_only(self):
+        new_ciphertext = _b64(56, 0x05)
+        response = self.patch({'ciphertext': new_ciphertext, 'nonce': _b64(24, 0x06)}, self.z)
+        self.assertEqual(response.status_code, 200)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.ciphertext, new_ciphertext)
+        log = TaskLog.objects.get(task=self.task, event=TaskLog.Event.UPDATED)
+        self.assertEqual(log.actor, self.z)
+        self.assertEqual(log.details, {'fields': ['content']})
+        self.assertNotIn(new_ciphertext, str(log.details))
+
+    def test_validation(self):
+        self.assertEqual(self.patch({}).status_code, 400)
+        self.assertEqual(self.patch({'ciphertext': _b64(40, 0x05)}).status_code, 400)
+        self.assertEqual(self.patch({'nonce': _b64(24, 0x05)}).status_code, 400)
+        self.assertEqual(
+            self.patch({'ciphertext': 'not base64!', 'nonce': _b64(24, 0x05)}).status_code, 400
+        )
+        self.assertEqual(self.patch({'status': 'archived'}).status_code, 400)
+        # Checked against the dates already saved.
+        self.assertEqual(self.patch({'end_date': '2026-11-30'}).status_code, 400)
+        self.assertEqual(self.patch({'start_date': '2026-12-06'}).status_code, 400)
+        self.assertEqual(self.patch({'start_date': '2026-12-03'}).status_code, 200)
+
+    def test_plaintext_fields_are_ignored(self):
+        response = self.patch({'title': 'Leaked title', 'priority': 'high'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('title', response.data['task'])
+
+    def test_starting_marks_my_link_working(self):
+        self.patch({'status': 'in-progress'}, self.z)
+        self.z_link.refresh_from_db()
+        self.assertEqual(self.z_link.state, TaskAssignment.State.WORKING)
+        self.assertTrue(
+            TaskLog.objects.filter(
+                task=self.task, actor=self.z, event=TaskLog.Event.STARTED
+            ).exists()
+        )
+
+    def test_review_notifies_the_creator(self):
+        self.patch({'status': 'in-review'}, self.z)
+        notification = Notification.objects.get(task=self.task)
+        self.assertEqual(notification.user, self.x)
+        self.assertEqual(notification.type, Notification.Type.REVIEW_REQUESTED)
+        self.assertEqual(notification.actor, self.z)
+
+    def test_done_records_completion_and_notifies_everyone_else(self):
+        response = self.patch({'status': 'done'}, self.z)
+        self.assertEqual(response.status_code, 200)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.completed_by, self.z)
+        self.assertIsNotNone(self.task.completed_at)
+        notified = set(
+            Notification.objects.filter(
+                task=self.task, type=Notification.Type.COMPLETED
+            ).values_list('user', flat=True)
+        )
+        self.assertEqual(notified, {self.x.id, self.y.id})
+        self.assertTrue(
+            TaskLog.objects.filter(task=self.task, event=TaskLog.Event.COMPLETED).exists()
+        )
+
+        # Reopening clears the completion.
+        self.patch({'status': 'todo'}, self.x)
+        self.task.refresh_from_db()
+        self.assertIsNone(self.task.completed_by)
+        self.assertIsNone(self.task.completed_at)

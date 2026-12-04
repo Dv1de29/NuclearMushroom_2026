@@ -60,16 +60,14 @@ export type TaskChanges = Partial<
     | 'description'
     | 'priority'
     | 'status'
-    | 'teamName'
     | 'startDate'
     | 'endDate'
   >
 >;
 
-/** What the Add Task form fills in; the server adds the id and owner. */
+/** What the Add Task form fills in; the server adds the id, owner and team (the owner's). */
 export interface NewTask
   extends Pick<Task, 'title' | 'description' | 'priority' | 'status' | 'startDate' | 'endDate'> {
-  teamId: number;
   /** Team members to assign it to (not yourself); may be empty. */
   assigneeIds: number[];
 }

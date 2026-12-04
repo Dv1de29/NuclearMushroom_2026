@@ -5,8 +5,6 @@ import {
   delegateTask as postDelegateTask,
   getTask,
   getTasks,
-  toTask,
-  toUpdateTaskRequest,
   updateTask as patchTask,
 } from '@/services/api/tasks.api';
 import type { RootState } from '@/store';
@@ -23,14 +21,13 @@ export const fetchTasks = createAsyncThunk('tasks/fetchTasks', () => getTasks())
  */
 export const updateTask = createAsyncThunk(
   'tasks/updateTask',
-  async ({ id, changes }: { id: number; changes: TaskChanges }) =>
-    toTask(await patchTask(id, toUpdateTaskRequest(changes))),
+  ({ id, changes }: { id: number; changes: TaskChanges }) => patchTask(id, changes),
 );
 
 /**
  * Creates an encrypted task and adds it to the `tasks` slice once the server returns it.
- * The readers' public keys come from the store: the user's own, and each assignee's
- * from the team's member list.
+ * The server puts it in the user's team. The readers' public keys come from the store:
+ * the user's own, and each assignee's from that team's member list.
  * Unwrap it to wait for the result: `await dispatch(createTask(newTask)).unwrap()`.
  */
 export const createTask = createAsyncThunk<
@@ -40,9 +37,9 @@ export const createTask = createAsyncThunk<
 >('tasks/createTask', async (task, { getState }) => {
   const state = getState();
   const me = state.user.currentUser;
-  const team = state.teams.entities[task.teamId];
   if (!me?.publicKey) throw new Error('Your public key is missing; sign in again.');
-  if (!team) throw new Error('That team is not loaded.');
+  const team = me.teamId == null ? undefined : state.teams.entities[me.teamId];
+  if (!team) throw new Error("Your team isn't loaded.");
 
   const readers = [{ userId: me.id, publicKey: me.publicKey }];
   for (const assigneeId of task.assigneeIds) {

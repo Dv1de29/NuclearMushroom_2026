@@ -475,6 +475,7 @@ class AccountsAuthTestCase(APITestCase):
                     'public_key': payload['public_key'],
                     'role': '',
                     'image_url': '',
+                    'team': None,
                 },
             )
 

@@ -8,7 +8,10 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-/** `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set. */
+/**
+ * `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set.
+ * `team` is the id of the team the user's new tasks go to, `null` if they're in none.
+ */
 export interface UserApiResponse {
   id: number;
   username: string;
@@ -16,6 +19,7 @@ export interface UserApiResponse {
   public_key: string;
   role: string;
   image_url: string;
+  team: number | null;
 }
 
 /** Someone on a task, inside `TaskApiResponse`. */
@@ -41,26 +45,25 @@ export interface TaskApiResponse {
 }
 
 /** `PATCH /tasks/<id>/` body: only the fields being changed. */
-export type UpdateTaskApiRequest = Partial<
-  Pick<
-    TaskApiResponse,
-    | 'title'
-    | 'description'
-    | 'priority'
-    | 'status'
-    | 'team_name'
-    | 'start_date'
-    | 'end_date'
-  >
->;
+/**
+ * `PATCH /tasks/<id>/`: only what changes, at least one field. A new title or
+ * description is sent only encrypted, as a fresh `ciphertext` + `nonce` pair.
+ */
+export interface UpdateTaskApiRequest {
+  ciphertext?: string;
+  nonce?: string;
+  start_date?: string;
+  end_date?: string;
+  priority?: TaskApiResponse['priority'];
+  status?: TaskApiResponse['status'];
+}
 
 /**
  * `POST /tasks/` body. Title and description travel only encrypted (`ciphertext` +
  * `nonce`); `keys` holds the task key locked for you and for each assignee.
- * The server sets the id and the owner (the signed-in user).
+ * The server sets the id, the owner (the signed-in user) and the team (the owner's).
  */
 export interface CreateTaskApiRequest {
-  team: number;
   ciphertext: string;
   nonce: string;
   start_date: string;

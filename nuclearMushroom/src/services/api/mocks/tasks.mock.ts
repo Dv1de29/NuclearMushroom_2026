@@ -5,7 +5,6 @@ import type {
   DelegateTaskApiRequest,
   TaskApiResponse,
   TaskPersonApiResponse,
-  UpdateTaskApiRequest,
 } from '../api.types';
 import { MOCK_USER } from './user.mock';
 
@@ -95,18 +94,7 @@ export const MOCK_TASKS: TaskApiResponse[] = Array.from({ length: TASK_COUNT }, 
   };
 });
 
-/**
- * Fake `PATCH /tasks/<id>/`: applies the changes to the mock list, like a server would,
- * so later fetches in this session return them too. Unknown ids fail with a 404.
- */
-export const patchMockTask = (taskId: number, changes: UpdateTaskApiRequest): TaskApiResponse => {
-  const task = MOCK_TASKS.find((t) => t.id === taskId);
-  if (!task) {
-    throw new ApiError(404, { detail: 'Not found.' }, 'PATCH', `/tasks/${taskId}/`);
-  }
-  return Object.assign(task, changes);
-};
-
+/** The mock task with this id; unknown ids fail with a 404, like the server. */
 const findMockTask = (taskId: number, method: string, url: string): TaskApiResponse => {
   const task = MOCK_TASKS.find((t) => t.id === taskId);
   if (!task) throw new ApiError(404, { detail: 'Not found.' }, method, url);

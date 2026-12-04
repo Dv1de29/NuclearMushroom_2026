@@ -14,4 +14,5 @@ export const toUser = (response: UserApiResponse): User => ({
   publicKey: response.public_key,
   role: response.role,
   imageUrl: response.image_url,
+  teamId: response.team,
 });

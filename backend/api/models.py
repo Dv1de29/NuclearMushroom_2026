@@ -32,6 +32,17 @@ class Team(models.Model):
     def __str__(self):
         return self.name
 
+    @classmethod
+    def of_user(cls, user) -> 'Team | None':
+        """The user's team: the one they joined first, or None if they're in none."""
+        membership = (
+            TeamMembership.objects.filter(user=user)
+            .select_related('team')
+            .order_by('joined_at', 'id')
+            .first()
+        )
+        return membership.team if membership else None
+
 
 class TeamMembership(models.Model):
     """Links users and teams (many-to-many) and stores the member's role."""

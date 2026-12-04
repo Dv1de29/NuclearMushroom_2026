@@ -11,4 +11,5 @@ export const MOCK_USER: UserApiResponse = {
   public_key: '',
   role: 'UX/UI Designer',
   image_url: 'https://i.pravatar.cc/300?img=12',
+  team: null,
 };

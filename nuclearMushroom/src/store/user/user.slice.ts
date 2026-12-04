@@ -11,6 +11,8 @@ export interface User {
   publicKey?: string;
   role: string;
   imageUrl: string;
+  /** The team the user's new tasks go to; `null` if they're in none. */
+  teamId: number | null;
 }
 
 export interface UserState {

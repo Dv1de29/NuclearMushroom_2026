@@ -9,7 +9,7 @@ from rest_framework.decorators import (
     authentication_classes,
     permission_classes,
 )
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -29,6 +29,7 @@ from .models import (
 from .serializers import (
     EncryptedTaskSerializer,
     TaskCreateSerializer,
+    TaskUpdateSerializer,
     TaskUserSerializer,
     TeamCreateSerializer,
     TeamMemberAddSerializer,
@@ -240,23 +241,115 @@ class TaskListView(APIView):
                     actor=creator,
                 )
 
-        created = _readable_tasks(creator).get(pk=task.pk)
-        return Response(
-            {'task': EncryptedTaskSerializer(created).data, 'users': _task_users([created])},
-            status=status.HTTP_201_CREATED,
-        )
+        return _task_response(creator, task.pk, status.HTTP_201_CREATED)
+
+
+def _task_response(user, task_id: int, http_status=status.HTTP_200_OK) -> Response:
+    task = _readable_tasks(user).filter(pk=task_id).first()
+    if task is None:
+        raise NotFound()
+    return Response(
+        {'task': EncryptedTaskSerializer(task).data, 'users': _task_users([task])},
+        status=http_status,
+    )
+
+
+def _involved_users(task) -> set[int]:
+    """Everyone who took part: the creator and everyone ever assigned or assigning."""
+    ids = {task.created_by_id}
+    for assigned_by, assignee in task.assignments.values_list('assigned_by', 'assignee'):
+        ids.update((assigned_by, assignee))
+    return ids
 
 
 class TaskDetailView(APIView):
-    """`GET /tasks/<id>/`: one task I can read, `{ "task": {...}, "users": [...] }`."""
+    """
+    `GET /tasks/<id>/`: one task I can read, `{ "task": {...}, "users": [...] }`.
+
+    `PATCH /tasks/<id>/`: change it (see `TaskUpdateSerializer`). Only the creator and
+    the people currently holding it can; someone who handed it on can still read it.
+    Answers like `GET`. Status changes are logged and notified:
+    `in-progress` -> started, `in-review` -> the creator is asked to review,
+    `done` -> completion is recorded and everyone involved is notified.
+    """
 
     permission_classes = (IsAuthenticated,)
 
     def get(self, request, task_id: int):
-        task = get_object_or_404(_readable_tasks(request.user), pk=task_id)
-        return Response(
-            {
-                'task': EncryptedTaskSerializer(task).data,
-                'users': _task_users([task]),
-            }
+        return _task_response(request.user, task_id)
+
+    def patch(self, request, task_id: int):
+        user = request.user
+        task = get_object_or_404(Task.objects.filter(keys__user=user), pk=task_id)
+        my_active_link = (
+            task.assignments.filter(assignee=user)
+            .exclude(state=TaskAssignment.State.DELEGATED)
+            .first()
         )
+        if task.created_by_id != user.id and my_active_link is None:
+            raise PermissionDenied('Only the creator and current holders can edit this task.')
+
+        serializer = TaskUpdateSerializer(data=request.data, context={'task': task})
+        serializer.is_valid(raise_exception=True)
+        changes = serializer.validated_data
+        old_status = task.status
+        new_status = changes.get('status', old_status)
+
+        with transaction.atomic():
+            for field, value in changes.items():
+                setattr(task, field, value)
+
+            if new_status != old_status:
+                if new_status == Task.Status.DONE:
+                    task.completed_by = user
+                    task.completed_at = timezone.now()
+                elif old_status == Task.Status.DONE:
+                    task.completed_by = None
+                    task.completed_at = None
+            task.save()
+
+            # Field names only: the log never holds task content.
+            edited = sorted(
+                {'content' if f in ('ciphertext', 'nonce') else f for f in changes} - {'status'}
+            )
+            if edited:
+                TaskLog.objects.create(
+                    task=task, actor=user, event=TaskLog.Event.UPDATED,
+                    details={'fields': edited},
+                )
+
+            if new_status != old_status:
+                self._record_status_change(task, user, new_status, my_active_link)
+
+        return _task_response(user, task.id)
+
+    def _record_status_change(self, task, user, new_status, my_active_link):
+        if new_status == Task.Status.IN_PROGRESS:
+            TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.STARTED)
+            if my_active_link and my_active_link.state == TaskAssignment.State.RECEIVED:
+                my_active_link.state = TaskAssignment.State.WORKING
+                my_active_link.save(update_fields=['state', 'updated_at'])
+
+        elif new_status == Task.Status.IN_REVIEW:
+            TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.REVIEW_REQUESTED)
+            if task.created_by_id != user.id:
+                Notification.objects.create(
+                    user_id=task.created_by_id, task=task,
+                    type=Notification.Type.REVIEW_REQUESTED, actor=user,
+                )
+
+        elif new_status == Task.Status.DONE:
+            TaskLog.objects.create(task=task, actor=user, event=TaskLog.Event.COMPLETED)
+            Notification.objects.bulk_create(
+                Notification(
+                    user_id=user_id, task=task,
+                    type=Notification.Type.COMPLETED, actor=user,
+                )
+                for user_id in sorted(_involved_users(task) - {user.id})
+            )
+
+        else:
+            TaskLog.objects.create(
+                task=task, actor=user, event=TaskLog.Event.UPDATED,
+                details={'fields': ['status'], 'status': new_status},
+            )

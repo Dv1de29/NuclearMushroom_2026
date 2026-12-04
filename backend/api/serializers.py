@@ -155,11 +155,11 @@ class TaskCreateSerializer(serializers.Serializer):
     """
     `POST /tasks/`. Title and description arrive only encrypted. `keys` must hold
     exactly one locked task key per reader: the creator plus every assignee.
+    The task goes to the creator's team (`Team.of_user`); it isn't sent.
 
     Expects `context['user']`, the creator.
     """
 
-    team = serializers.IntegerField()
     ciphertext = serializers.CharField(trim_whitespace=False)
     nonce = serializers.CharField(trim_whitespace=False)
     start_date = serializers.DateField()
@@ -177,15 +177,12 @@ class TaskCreateSerializer(serializers.Serializer):
     def validate_nonce(self, value: str) -> str:
         return validate_task_nonce(value)
 
-    def validate_team(self, value: int) -> Team:
-        team = Team.objects.filter(pk=value, members=self.context['user']).first()
-        if team is None:
-            raise serializers.ValidationError('Not one of your teams.')
-        return team
-
     def validate(self, attrs):
         creator = self.context['user']
-        team = attrs['team']
+        team = Team.of_user(creator)
+        if team is None:
+            raise serializers.ValidationError({'team': "You aren't in a team yet."})
+        attrs['team'] = team
 
         if attrs['end_date'] < attrs['start_date']:
             raise serializers.ValidationError({'end_date': "Can't be before start_date."})
@@ -214,4 +211,40 @@ class TaskCreateSerializer(serializers.Serializer):
             )
 
         attrs['assignees'] = sorted(assignees, key=lambda user: assignee_ids.index(user.id))
+        return attrs
+
+
+class TaskUpdateSerializer(serializers.Serializer):
+    """
+    `PATCH /tasks/<id>/`: any of these, at least one. New title/description come
+    only as a fresh `ciphertext` + `nonce` pair, encrypted with the same task key.
+
+    Expects `context['task']`, to check dates against the values not being changed.
+    """
+
+    ciphertext = serializers.CharField(required=False, trim_whitespace=False)
+    nonce = serializers.CharField(required=False, trim_whitespace=False)
+    start_date = serializers.DateField(required=False)
+    end_date = serializers.DateField(required=False)
+    priority = serializers.ChoiceField(choices=Task.Priority.choices, required=False)
+    status = serializers.ChoiceField(choices=Task.Status.choices, required=False)
+
+    def validate_ciphertext(self, value: str) -> str:
+        return validate_task_ciphertext(value)
+
+    def validate_nonce(self, value: str) -> str:
+        return validate_task_nonce(value)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError('Nothing to change.')
+        if ('ciphertext' in attrs) != ('nonce' in attrs):
+            raise serializers.ValidationError(
+                {'nonce': 'Send ciphertext and nonce together.'}
+            )
+        task = self.context['task']
+        start = attrs.get('start_date', task.start_date)
+        end = attrs.get('end_date', task.end_date)
+        if end < start:
+            raise serializers.ValidationError({'end_date': "Can't be before start_date."})
         return attrs

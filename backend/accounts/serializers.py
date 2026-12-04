@@ -25,12 +25,23 @@ class UserSummarySerializer(serializers.ModelSerializer):
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):
-    """The signed-in user's own profile (`GET /user/`). No key backup or secrets."""
+    """
+    The signed-in user's own profile (`GET /user/`). No key backup or secrets.
+    `team` is the id of the team new tasks go to, or null.
+    """
+
+    team = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'public_key', 'role', 'image_url')
+        fields = ('id', 'username', 'email', 'public_key', 'role', 'image_url', 'team')
         read_only_fields = fields
+
+    def get_team(self, user) -> int | None:
+        from api.models import Team  # api depends on accounts, not the other way round
+
+        team = Team.of_user(user)
+        return team.id if team else None
 
 
 class UserPublicKeySerializer(serializers.ModelSerializer):
