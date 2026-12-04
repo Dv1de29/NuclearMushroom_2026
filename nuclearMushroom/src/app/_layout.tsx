@@ -8,6 +8,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { useAppBootstrap } from '@/hooks/use-app-bootstrap';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useNotificationSocket } from '@/hooks/use-notification-socket';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import LoadingPage from '@/pages/loading/LoadingPage';
 import { persistor, store, useAppSelector } from '@/store';
@@ -33,6 +34,8 @@ function ThemedApp() {
 
   // Once a signed-in standard user is ready, so a tapped push can open its task straight away.
   usePushNotifications(isReady && isStandardUser);
+  // Live notifications while the app is open (pushes cover it while closed).
+  useNotificationSocket(isReady && isStandardUser);
 
   // Paint navigation backgrounds from our tokens, else react-navigation's
   // default white/black shows through behind screens.

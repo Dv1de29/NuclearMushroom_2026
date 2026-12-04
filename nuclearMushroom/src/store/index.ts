@@ -12,6 +12,7 @@ import {
 } from 'redux-persist';
 
 import { authReducer } from './auth/auth.slice';
+import { notificationsReducer } from './notifications/notifications.slice';
 import { settingsReducer } from './settings/settings.slice';
 import { reduxPersistStorage } from './storage';
 import { tasksReducer } from './tasks/tasks.slice';
@@ -24,6 +25,7 @@ const rootReducer = combineReducers({
   user: userReducer,
   tasks: tasksReducer,
   teams: teamsReducer,
+  notifications: notificationsReducer,
 });
 
 const persistedReducer = persistReducer(
