@@ -145,7 +145,7 @@ export interface UserPublicKeyApiResponse {
 export type TeamRoleApi = 'owner' | 'member';
 
 /** Task assignment state matching `backend/api/models.py` (`TaskAssignment.State`). */
-export type TaskAssignmentStateApi = 'received' | 'working' | 'delegated';
+export type TaskAssignmentStateApi = 'working' | 'delegated';
 
 /** Notification type matching `backend/api/models.py` (`Notification.Type`). */
 export type NotificationTypeApi = 'assigned' | 'review-requested' | 'completed';
@@ -156,7 +156,6 @@ export type TaskLogEventApi =
   | 'updated'
   | 'assigned'
   | 'delegated'
-  | 'started'
   | 'review-requested'
   | 'completed';
 

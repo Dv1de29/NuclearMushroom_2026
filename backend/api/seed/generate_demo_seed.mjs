@@ -44,7 +44,7 @@ const TEAMS = [
 // `assign`: the people given the task when it was created.
 // `delegate`: hand-offs in order. `to` is one person or, with `group`, every
 // member of that team. Each entry counts as one delegation (max 3).
-// `working`: people who started on it. `done_by`: who completed it.
+// `done_by`: who completed it.
 const TASKS = [
   {
     // The brief's example: X -> Y -> Z and T, then Z hands off once more.
@@ -56,7 +56,6 @@ const TASKS = [
       { from: 'bob', group: 'QA Squad' },
       { from: 'carol', to: 'erin' },
     ],
-    working: ['dave', 'erin'],
   },
   {
     title: 'Write the audit log tamper demo',
@@ -71,7 +70,6 @@ const TASKS = [
     description: 'Draw who handed the task to whom above each card, with branches for groups.',
     team: 'Design', by: 'erin', priority: 'medium', status: 'in-review', start: -3, end: 2,
     assign: ['alice', 'carol'],
-    working: ['alice', 'carol'],
     review_by: 'alice',
   },
   {
@@ -85,14 +83,12 @@ const TASKS = [
       { from: 'alice', to: 'carol' },
       { from: 'carol', to: 'erin' },
     ],
-    working: ['erin'],
   },
   {
     title: 'Fix the flaky login test',
     description: 'The refresh-rotation test fails about once in ten runs on CI.',
     team: 'QA Squad', by: 'bob', priority: 'high', status: 'in-progress', start: -4, end: -1,
     assign: ['carol'],
-    working: ['carol'],
   },
   {
     title: 'Record the 3-minute pitch video',
@@ -174,7 +170,7 @@ function buildTask(spec) {
     if (to in holder || to === spec.by) throw new Error(`${spec.title}: ${to} already had this task`);
     if (!teamMembers[spec.team].includes(to)) throw new Error(`${spec.title}: ${to} is not in ${spec.team}`);
     holder[to] = assignments.length;
-    assignments.push({ assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'received' });
+    assignments.push({ assigned_by: from, assignee: to, parent, via_team: viaTeam, state: 'working' });
     giveKey(from, to);
     logs.push({ actor: from, event, target_user: to, details: viaTeam ? { via_team: viaTeam } : {} });
     notifications.push({ user: to, type: 'assigned', actor: from });
@@ -198,16 +194,11 @@ function buildTask(spec) {
   const delegationCount = (spec.delegate ?? []).length;
   if (delegationCount > 3) throw new Error(`${spec.title}: more than 3 delegations`);
 
-  for (const who of spec.working ?? []) {
-    assignments[holder[who]].state = 'working';
-    logs.push({ actor: who, event: 'started', target_user: null, details: {} });
-  }
   if (spec.review_by) {
     logs.push({ actor: spec.review_by, event: 'review-requested', target_user: null, details: {} });
     notifications.push({ user: spec.by, type: 'review-requested', actor: spec.review_by });
   }
   if (spec.done_by) {
-    assignments[holder[spec.done_by]].state = 'working';
     logs.push({ actor: spec.done_by, event: 'completed', target_user: null, details: {} });
     // Everyone involved hears about it, except the person who finished it.
     const involved = new Set([spec.by, ...assignments.flatMap((a) => [a.assigned_by, a.assignee])]);
