@@ -41,3 +41,11 @@ yarn-error.*
 nuclearMushroom/ios/
 nuclearMushroom/android/
 nuclearMushroom/example
+
+# Django backend (backend/)
+__pycache__/
+*.py[cod]
+.venv/
+db.sqlite3
+backend/staticfiles/
+backend/media/
