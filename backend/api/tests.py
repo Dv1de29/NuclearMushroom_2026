@@ -22,6 +22,43 @@ from .models import (
 User = get_user_model()
 
 
+def _b64(size: int, fill: int) -> str:
+    return base64.b64encode(bytes([fill]) * size).decode('ascii')
+
+
+def _make_user(
+    name: str,
+    *,
+    role: str = 'user',
+    rank: int = 1,
+    must_change_password: bool = False,
+    with_keys: bool = True,
+    public_key: str | None = None,
+):
+    key_kwargs = (
+        {
+            'public_key': public_key or f'{name}-public-key',
+            'encrypted_private_key': f'{name}-enc-private-key',
+            'private_key_nonce': f'{name}-private-key-nonce',
+        }
+        if with_keys
+        else {
+            'public_key': None,
+            'encrypted_private_key': None,
+            'private_key_nonce': None,
+        }
+    )
+    return User.objects.create_user(
+        email=f'{name}@example.com',
+        username=name,
+        password='unused-in-tests',
+        role=role,
+        rank=rank,
+        must_change_password=must_change_password,
+        **key_kwargs,
+    )
+
+
 class TaskModelConstraintTests(TestCase):
     """The rules the database enforces by itself, even if an endpoint forgets."""
 
@@ -66,6 +103,8 @@ class TaskModelConstraintTests(TestCase):
     def test_team_membership_is_unique(self):
         TeamMembership.objects.create(user=self.y, team=self.team)
         self.assert_rejected(lambda: TeamMembership.objects.create(user=self.y, team=self.team))
+        other_team = Team.objects.create(name='Group B', created_by=self.x)
+        self.assert_rejected(lambda: TeamMembership.objects.create(user=self.y, team=other_team))
         self.assertEqual(list(self.y.teams.all()), [self.team])
 
     def test_end_date_cannot_be_before_start_date(self):
@@ -111,22 +150,17 @@ class TaskModelConstraintTests(TestCase):
 
 
 class TeamEndpointTests(APITestCase):
-    """`/api/teams/`: list, create, detail and adding members."""
+    """`/api/teams/`: admin-only creation & membership mutations; single team per user."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.ana, cls.ben, cls.cara = (
-            User.objects.create_user(
-                email=f'{name}@example.com',
-                username=name,
-                password='unused-in-tests',
-                public_key=f'{name}-public-key',
-            )
-            for name in ('ana', 'ben', 'cara')
-        )
+        cls.admin = _make_user('admin', role='admin', rank=1)
+        cls.ana = _make_user('ana', role='user', rank=1)
+        cls.ben = _make_user('ben', role='user', rank=2)
+        cls.cara = _make_user('cara', role='user', rank=3)
 
-    def create_team(self, user, name='Design'):
-        self.client.force_authenticate(user)
+    def create_team(self, user=None, name='Design'):
+        self.client.force_authenticate(user or self.admin)
         res = self.client.post('/api/teams/', {'name': name}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()
@@ -135,77 +169,104 @@ class TeamEndpointTests(APITestCase):
         self.assertEqual(self.client.get('/api/teams/').status_code, 401)
         self.assertEqual(self.client.post('/api/teams/', {'name': 'X'}).status_code, 401)
 
-    def test_create_makes_me_owner_and_audits(self):
-        team = self.create_team(self.ana, name='  Design  ')
+    def test_regular_user_cannot_create_team(self):
+        self.client.force_authenticate(self.ana)
+        res = self.client.post('/api/teams/', {'name': 'Shadow'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        self.assertTrue(
+            AuditLog.objects.filter(
+                action=AuditLog.Action.ACCESS_DENIED, actor=self.ana
+            ).exists()
+        )
+
+    def test_admin_create_does_not_add_admin_as_member_and_audits(self):
+        team = self.create_team(self.admin, name='  Design  ')
 
         self.assertEqual(team['name'], 'Design')
-        self.assertEqual(team['created_by'], self.ana.id)
-        self.assertEqual(len(team['members']), 1)
-        owner = team['members'][0]
-        self.assertEqual(owner['id'], self.ana.id)
-        self.assertEqual((owner['role'], owner['role_label']), (1, 'Owner'))
-        self.assertEqual(owner['public_key'], 'ana-public-key')
+        self.assertEqual(team['created_by'], self.admin.id)
+        self.assertEqual(team['members'], [])
+        self.assertFalse(TeamMembership.objects.filter(user=self.admin).exists())
 
-        entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_CREATED).last()
-        self.assertEqual(entry.actor, self.ana)
+        # Admin can create multiple teams cleanly.
+        second = self.create_team(self.admin, name='Backend')
+        self.assertEqual(second['name'], 'Backend')
+
+        entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_CREATED).first()
+        self.assertEqual(entry.actor, self.admin)
         self.assertEqual(entry.details, {'team_id': team['id']})
 
     def test_create_rejects_blank_name(self):
-        self.client.force_authenticate(self.ana)
+        self.client.force_authenticate(self.admin)
         res = self.client.post('/api/teams/', {'name': '   '}, format='json')
         self.assertEqual(res.status_code, 400)
 
-    def test_list_and_detail_only_show_my_teams(self):
-        design = self.create_team(self.ana, 'Design')
-        backend = self.create_team(self.ben, 'Backend')
+    def test_list_and_detail_admin_sees_all_users_see_only_theirs(self):
+        design = self.create_team(self.admin, 'Design')
+        backend = self.create_team(self.admin, 'Backend')
+        TeamMembership.objects.create(user=self.ana, team_id=design['id'])
+        TeamMembership.objects.create(user=self.ben, team_id=backend['id'])
 
+        # Admin sees all teams and can inspect any team.
+        self.client.force_authenticate(self.admin)
+        admin_listed = self.client.get('/api/teams/').json()
+        self.assertEqual({t['id'] for t in admin_listed}, {design['id'], backend['id']})
+        self.assertEqual(self.client.get(f"/api/teams/{backend['id']}/").status_code, 200)
+
+        # Standard user only sees their own team.
         self.client.force_authenticate(self.ana)
         listed = self.client.get('/api/teams/').json()
         self.assertEqual([t['id'] for t in listed], [design['id']])
-
         self.assertEqual(self.client.get(f"/api/teams/{design['id']}/").status_code, 200)
-        # Someone else's team looks like it doesn't exist.
         self.assertEqual(self.client.get(f"/api/teams/{backend['id']}/").status_code, 404)
 
-    def test_owner_adds_members_by_email_or_username(self):
-        team = self.create_team(self.ana)
+    def test_admin_adds_members_and_enforces_single_team(self):
+        team = self.create_team(self.admin, 'Design')
+        other = self.create_team(self.admin, 'Backend')
         url = f"/api/teams/{team['id']}/members/"
 
+        self.client.force_authenticate(self.admin)
         res = self.client.post(url, {'email': 'BEN@example.com'}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         res = self.client.post(url, {'username': 'cara', 'role': 2}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
 
         members = res.json()['members']
-        self.assertEqual([m['id'] for m in members], [self.ana.id, self.ben.id, self.cara.id])
-        self.assertEqual([m['role'] for m in members], [1, 3, 2])
-        self.assertEqual(
-            [m['role_label'] for m in members], ['Owner', 'Member 1', 'Team lead']
-        )
+        self.assertEqual([m['id'] for m in members], [self.ben.id, self.cara.id])
+        self.assertEqual([m['role'] for m in members], [3, 2])
+        self.assertEqual([m['rank'] for m in members], [2, 3])
+        self.assertEqual([m['role_label'] for m in members], ['Member 1', 'Team lead'])
 
-        # Ben now sees the team too.
+        # Adding Ben to a second team is rejected by single-team rule.
+        res = self.client.post(
+            f"/api/teams/{other['id']}/members/", {'username': 'ben'}, format='json'
+        )
+        self.assertEqual(res.status_code, 400)
+
+        # Ben now sees Design too.
         self.client.force_authenticate(self.ben)
         self.assertEqual([t['id'] for t in self.client.get('/api/teams/').json()], [team['id']])
 
         entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_MEMBER_ADDED).last()
-        self.assertEqual(entry.actor, self.ana)
+        self.assertEqual(entry.actor, self.admin)
         self.assertEqual(
             entry.details, {'team_id': team['id'], 'member_id': self.cara.id, 'role': 2}
         )
 
-        # Owners can't be added this way.
-        self.client.force_authenticate(self.ana)
-        dan = User.objects.create_user(email='dan@example.com', username='dan', password='x')
+        # Owners / out-of-range roles can't be added this way.
+        self.client.force_authenticate(self.admin)
+        dan = _make_user('dan', role='user', rank=4)
         for role in (1, 0, 7, 'owner'):
             res = self.client.post(url, {'username': 'dan', 'role': role}, format='json')
             self.assertEqual(res.status_code, 400, role)
         self.assertFalse(TeamMembership.objects.filter(user=dan).exists())
 
-    def test_add_member_errors(self):
-        team = self.create_team(self.ana)
+    def test_add_member_errors_and_user_forbidden(self):
+        team = self.create_team(self.admin)
         url = f"/api/teams/{team['id']}/members/"
+        self.client.force_authenticate(self.admin)
+        self.client.post(url, {'username': 'ana'}, format='json')
 
-        # Unknown user, both or neither identifier, already a member.
+        # Unknown user, both or neither identifier, already in this team.
         self.assertEqual(self.client.post(url, {'email': 'nobody@example.com'}).status_code, 400)
         self.assertEqual(
             self.client.post(url, {'email': 'ben@example.com', 'username': 'ben'}).status_code,
@@ -214,12 +275,11 @@ class TeamEndpointTests(APITestCase):
         self.assertEqual(self.client.post(url, {}).status_code, 400)
         self.assertEqual(self.client.post(url, {'username': 'ana'}).status_code, 400)
 
-        # A plain member can't add people; an outsider can't even see the team.
-        self.client.post(url, {'username': 'ben'})
-        self.client.force_authenticate(self.ben)
-        self.assertEqual(self.client.post(url, {'username': 'cara'}).status_code, 403)
+        # Standard users (whether member or outsider) are forbidden from adding members.
+        self.client.force_authenticate(self.ana)
+        self.assertEqual(self.client.post(url, {'username': 'ben'}).status_code, 403)
         self.client.force_authenticate(self.cara)
-        self.assertEqual(self.client.post(url, {'username': 'cara'}).status_code, 404)
+        self.assertEqual(self.client.post(url, {'username': 'ben'}).status_code, 403)
 
 
 class TaskReadEndpointTests(APITestCase):
@@ -227,16 +287,12 @@ class TaskReadEndpointTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.x, cls.y, cls.z = (
-            User.objects.create_user(
-                email=f'{name}@example.com',
-                username=name,
-                password='unused-in-tests',
-                public_key=f'{name}-public-key',
-            )
-            for name in ('x', 'y', 'z')
-        )
-        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        cls.x = _make_user('x', rank=1)
+        cls.y = _make_user('y', rank=2)
+        cls.z = _make_user('z', rank=3)
+        cls.admin = _make_user('admin', role='admin', rank=1)
+        cls.pending = _make_user('pending', rank=2, must_change_password=True, with_keys=False)
+        cls.team = Team.objects.create(name='Group A', created_by=cls.admin)
         # X creates the task and assigns it to Y; both get a locked copy of the key.
         cls.task = Task.objects.create(
             team=cls.team,
@@ -301,8 +357,26 @@ class TaskReadEndpointTests(APITestCase):
         self.assertEqual(
             body['users'],
             [
-                {'id': self.x.id, 'username': 'x', 'image_url': '', 'public_key': 'x-public-key'},
-                {'id': self.y.id, 'username': 'y', 'image_url': '', 'public_key': 'y-public-key'},
+                {
+                    'id': self.x.id,
+                    'username': 'x',
+                    'image_url': '',
+                    'public_key': 'x-public-key',
+                    'rank': 1,
+                    'role': 'user',
+                    'team': None,
+                    'has_e2ee_keys': True,
+                },
+                {
+                    'id': self.y.id,
+                    'username': 'y',
+                    'image_url': '',
+                    'public_key': 'y-public-key',
+                    'rank': 2,
+                    'role': 'user',
+                    'team': None,
+                    'has_e2ee_keys': True,
+                },
             ],
         )
 
@@ -334,14 +408,20 @@ class TaskReadEndpointTests(APITestCase):
             TaskKey.objects.create(
                 task=extra, user=self.x, encrypted_key='k', key_nonce='n', wrapped_by=self.x
             )
-        # Tasks, my keys (+ who locked them), assignments, users: fixed, however many tasks.
-        with self.assertNumQueries(4):
+        # Tasks, my keys (+ who locked them), assignments, users, user teams: fixed O(1).
+        with self.assertNumQueries(5):
             res = self.client.get('/api/tasks/')
         self.assertEqual(len(res.json()['tasks']), 6)
 
+    def test_admin_and_unactivated_users_are_blocked_from_tasks(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get('/api/tasks/').status_code, 403)
+        self.assertEqual(self.client.get(f'/api/tasks/{self.task.id}/').status_code, 403)
 
-def _b64(size: int, fill: int) -> str:
-    return base64.b64encode(bytes([fill]) * size).decode('ascii')
+        self.client.force_authenticate(self.pending)
+        res = self.client.get('/api/tasks/')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json()['code'], 'setup_required')
 
 
 class TaskCreateEndpointTests(APITestCase):
@@ -349,17 +429,14 @@ class TaskCreateEndpointTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.x, cls.y, cls.z, cls.outsider = (
-            User.objects.create_user(
-                email=f'{name}@example.com',
-                username=name,
-                password='unused-in-tests',
-                public_key=f'{name}-public-key',
-            )
-            for name in ('x', 'y', 'z', 'outsider')
-        )
-        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
-        for member in (cls.x, cls.y, cls.z):
+        cls.admin = _make_user('admin', role='admin', rank=1)
+        cls.x = _make_user('x', rank=1)
+        cls.y = _make_user('y', rank=2)
+        cls.z = _make_user('z', rank=3)
+        cls.outsider = _make_user('outsider', rank=2)
+        cls.pending = _make_user('pending', rank=2, must_change_password=True, with_keys=False)
+        cls.team = Team.objects.create(name='Group A', created_by=cls.admin)
+        for member in (cls.x, cls.y, cls.z, cls.pending):
             TeamMembership.objects.create(user=member, team=cls.team)
 
     def key_for(self, user, fill=0x10):
@@ -460,12 +537,19 @@ class TaskCreateEndpointTests(APITestCase):
         self.assertEqual(res.status_code, 201, res.content)
         self.assertEqual(Task.objects.get(pk=res.json()['task']['id']).team, self.team)
 
-    def test_my_team_is_the_one_i_joined_first(self):
-        later = Team.objects.create(name='Later', created_by=self.y)
-        TeamMembership.objects.create(user=self.x, team=later)
+    def test_single_team_returned_on_user_endpoint(self):
+        later = Team.objects.create(name='Later', created_by=self.admin)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            TeamMembership.objects.create(user=self.x, team=later)
         self.assertEqual(Team.of_user(self.x), self.team)
         self.client.force_authenticate(self.x)
-        self.assertEqual(self.client.get('/api/user/').json()['team'], self.team.id)
+        me = self.client.get('/api/user/').json()
+        self.assertEqual(me['team'], {'id': self.team.id, 'name': self.team.name})
+        self.assertEqual(me['team_id'], self.team.id)
+
+    def test_admin_cannot_create_task(self):
+        res = self.post(self.payload(assignees=[], keys=[self.key_for(self.admin)]), self.admin)
+        self.assertEqual(res.status_code, 403)
 
     def test_rejects_creator_without_team(self):
         res = self.post(
@@ -477,6 +561,8 @@ class TaskCreateEndpointTests(APITestCase):
     def test_rejects_bad_assignees(self):
         cases = {
             'outsider': [self.y.id, self.outsider.id],
+            'unactivated': [self.pending.id],
+            'admin': [self.admin.id],
             'self': [self.x.id],
             'duplicate': [self.y.id, self.y.id],
             'unknown': [999999],
@@ -533,16 +619,12 @@ class TaskUpdateEndpointTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.x, cls.y, cls.z, cls.outsider = (
-            User.objects.create_user(
-                email=f'{name}@example.com',
-                username=name,
-                password='unused-in-tests',
-                public_key=f'{name}-public-key',
-            )
-            for name in ('x', 'y', 'z', 'outsider')
-        )
-        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
+        cls.admin = _make_user('admin', role='admin', rank=1)
+        cls.x = _make_user('x', rank=1)
+        cls.y = _make_user('y', rank=2)
+        cls.z = _make_user('z', rank=3)
+        cls.outsider = _make_user('outsider', rank=2)
+        cls.team = Team.objects.create(name='Group A', created_by=cls.admin)
         # X creates it and gives it to Y, who hands it on to Z.
         cls.task = Task.objects.create(
             team=cls.team,
@@ -625,9 +707,15 @@ class TaskUpdateEndpointTests(APITestCase):
         self.patch({'status': 'in-progress'}, self.z)
         self.assertTrue(
             TaskLog.objects.filter(
-                task=self.task, actor=self.z, event=TaskLog.Event.STARTED
+                task=self.task,
+                actor=self.z,
+                event=TaskLog.Event.UPDATED,
+                details={'fields': ['status'], 'status': 'in-progress'},
             ).exists()
         )
+
+    def test_admin_cannot_patch_task(self):
+        self.assertEqual(self.patch({'priority': 'high'}, self.admin).status_code, 403)
 
     def test_review_notifies_the_creator(self):
         self.patch({'status': 'in-review'}, self.z)
@@ -661,33 +749,42 @@ class TaskUpdateEndpointTests(APITestCase):
 
 class DelegationFixture(APITestCase):
     """
-    Group A: X, Z and O own it (1), L is team lead (2), Y and T are member 1 (3),
-    W is member 3 (5).
+    Rank-based delegation fixture (lower number = higher seniority):
+    - Group A: X (rank 1), L (rank 1), Y (rank 2), Z (rank 2), O (rank 2),
+      T (rank 3), W (rank 5), pending (rank 4, unactivated / no keys).
+    - Other team: outsider (rank 4), outsider2 (rank 5).
+    - Mixed team: mixed_senior (rank 2), mixed_junior (rank 4).
     X created the task and gave it to Y, who handed it to Z (one delegation so far).
-    Z is working on it; T and W never had it.
+    Z is working on it; T and W never had it and have strictly higher rank numbers than Z.
     """
 
     @classmethod
     def setUpTestData(cls):
-        cls.x, cls.y, cls.z, cls.t, cls.w, cls.o, cls.l, cls.outsider = (
-            User.objects.create_user(
-                email=f'{name}@example.com',
-                username=name,
-                password='unused-in-tests',
-                public_key=f'{name}-public-key',
-            )
-            for name in ('x', 'y', 'z', 't', 'w', 'o', 'l', 'outsider')
-        )
-        cls.team = Team.objects.create(name='Group A', created_by=cls.x)
-        Role = TeamMembership.Role
-        for person, role in (
-            (cls.x, Role.OWNER), (cls.y, Role.MEMBER_1), (cls.z, Role.OWNER),
-            (cls.t, Role.MEMBER_1), (cls.w, Role.MEMBER_3), (cls.o, Role.OWNER),
-            (cls.l, Role.TEAM_LEAD),
-        ):
-            TeamMembership.objects.create(user=person, team=cls.team, role=role)
-        other = Team.objects.create(name='Other', created_by=cls.outsider)
-        TeamMembership.objects.create(user=cls.outsider, team=other)
+        cls.admin = _make_user('admin', role='admin', rank=1)
+        cls.x = _make_user('x', rank=1)
+        cls.l = _make_user('l', rank=1)
+        cls.y = _make_user('y', rank=2)
+        cls.z = _make_user('z', rank=2)
+        cls.o = _make_user('o', rank=2)
+        cls.t = _make_user('t', rank=3)
+        cls.w = _make_user('w', rank=5)
+        cls.pending = _make_user('pending', rank=4, must_change_password=True, with_keys=False)
+        cls.outsider = _make_user('outsider', rank=4)
+        cls.outsider2 = _make_user('outsider2', rank=5)
+        cls.mixed_senior = _make_user('mixed_senior', rank=2)
+        cls.mixed_junior = _make_user('mixed_junior', rank=4)
+
+        cls.team = Team.objects.create(name='Group A', created_by=cls.admin)
+        for person in (cls.x, cls.l, cls.y, cls.z, cls.o, cls.t, cls.w, cls.pending):
+            TeamMembership.objects.create(user=person, team=cls.team)
+
+        cls.other_team = Team.objects.create(name='Other', created_by=cls.admin)
+        for person in (cls.outsider, cls.outsider2):
+            TeamMembership.objects.create(user=person, team=cls.other_team)
+
+        cls.mixed_team = Team.objects.create(name='Mixed', created_by=cls.admin)
+        for person in (cls.mixed_senior, cls.mixed_junior):
+            TeamMembership.objects.create(user=person, team=cls.mixed_team)
 
         cls.task = Task.objects.create(
             team=cls.team, created_by=cls.x,
@@ -708,12 +805,13 @@ class DelegationFixture(APITestCase):
                 encrypted_key=_b64(48, 0x10), key_nonce=_b64(24, 0x11), wrapped_by=cls.x,
             )
 
-    def set_role(self, user, role):
-        TeamMembership.objects.filter(user=user, team=self.team).update(role=role)
+    def set_rank(self, user, rank):
+        User.objects.filter(pk=user.pk).update(rank=rank)
+        user.rank = rank
 
 
 class DelegateCandidatesEndpointTests(DelegationFixture):
-    """`GET /api/users/canDelegate/?task_id=<id>`: who a working holder can hand it to."""
+    """`GET /api/users/canDelegate/?task_id=<id>`: activated standard users with rank > mine."""
 
     def get(self, user, task_id=None):
         self.client.force_authenticate(user)
@@ -725,35 +823,47 @@ class DelegateCandidatesEndpointTests(DelegationFixture):
         res = self.client.get('/api/users/canDelegate/', {'task_id': self.task.id})
         self.assertEqual(res.status_code, 401)
 
+    def test_admin_is_blocked(self):
+        self.assertEqual(self.get(self.admin).status_code, 403)
+
     def usernames(self, user):
         res = self.get(user)
         self.assertEqual(res.status_code, 200, res.content)
         return [person['username'] for person in res.json()]
 
-    def test_lists_same_or_lower_ranked_team_members_who_never_had_it(self):
+    def test_lists_only_strictly_higher_rank_number_activated_team_members_who_never_had_it(self):
         res = self.get(self.z)
         self.assertEqual(res.status_code, 200, res.content)
-        # Not X and Y (had it), nor the outsider (other team).
-        self.assertEqual([p['username'] for p in res.json()], ['l', 'o', 't', 'w'])
+        # Excludes X/Y (had it), L (rank 1 < 2), O (rank 2 == 2), pending (unactivated),
+        # and outsider (other team).
+        self.assertEqual([p['username'] for p in res.json()], ['t', 'w'])
         self.assertEqual(
-            res.json()[2],
-            {'id': self.t.id, 'username': 't', 'image_url': '', 'public_key': 't-public-key'},
+            res.json()[0],
+            {
+                'id': self.t.id,
+                'username': 't',
+                'image_url': '',
+                'public_key': 't-public-key',
+                'rank': 3,
+                'role': 'user',
+                'team': {'id': self.team.id, 'name': 'Group A'},
+                'has_e2ee_keys': True,
+            },
         )
 
-    def test_same_or_bigger_role_number(self):
-        Role = TeamMembership.Role
-        self.set_role(self.z, Role.TEAM_LEAD)  # 2
-        self.assertEqual(self.usernames(self.z), ['l', 't', 'w'])
-        self.set_role(self.z, Role.MEMBER_1)  # 3
+    def test_strictly_higher_rank_number(self):
+        self.set_rank(self.z, 1)
+        self.assertEqual(self.usernames(self.z), ['o', 't', 'w'])
+        self.set_rank(self.z, 2)
         self.assertEqual(self.usernames(self.z), ['t', 'w'])
-        self.set_role(self.z, Role.MEMBER_2)  # 4
+        self.set_rank(self.z, 3)
         self.assertEqual(self.usernames(self.z), ['w'])
-        self.set_role(self.z, Role.MEMBER_4)  # 6
+        self.set_rank(self.z, 5)
         self.assertEqual(self.usernames(self.z), [])
 
-    def test_role_must_be_1_to_6(self):
+    def test_rank_must_be_at_least_1(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            self.set_role(self.z, 7)
+            User.objects.filter(pk=self.z.pk).update(rank=0)
 
     def test_only_working_holders_can_delegate(self):
         self.assertEqual(self.get(self.y).status_code, 403)  # delegated it already
@@ -774,23 +884,36 @@ class DelegateCandidatesEndpointTests(DelegationFixture):
 
 
 class TaskDelegateEndpointTests(DelegationFixture):
-    """`POST /api/task/delegate/`: Z hands their place to people below them."""
+    """`POST /api/task/delegate/`: Z hands their place to strictly junior activated users."""
 
     def key_for(self, user, fill=0x20):
         return {'user': user.id, 'encrypted_key': _b64(48, fill), 'key_nonce': _b64(24, fill)}
 
-    def delegate(self, user_ids, keys=None, user=None):
+    def delegate(self, user_ids=None, keys=None, user=None, team_id=None):
         self.client.force_authenticate(user or self.z)
-        if keys is None:
-            keys = [self.key_for(User.objects.get(pk=uid), 0x20 + i) for i, uid in enumerate(user_ids)]
-        return self.client.post(
-            '/api/task/delegate/',
-            {'task_id': self.task.id, 'user_ids': user_ids, 'keys': keys},
-            format='json',
-        )
+        payload = {'task_id': self.task.id}
+        if team_id is not None:
+            payload['team_id'] = team_id
+            if keys is None:
+                members = User.objects.filter(team_memberships__team_id=team_id)
+                keys = [self.key_for(m, 0x20 + i) for i, m in enumerate(members)]
+            payload['keys'] = keys
+        else:
+            user_ids = user_ids if user_ids is not None else []
+            payload['user_ids'] = user_ids
+            if keys is None:
+                keys = [
+                    self.key_for(User.objects.get(pk=uid), 0x20 + i)
+                    for i, uid in enumerate(user_ids)
+                ]
+            payload['keys'] = keys
+        return self.client.post('/api/task/delegate/', payload, format='json')
 
     def test_requires_authentication(self):
         self.assertEqual(self.client.post('/api/task/delegate/', {}).status_code, 401)
+
+    def test_admin_cannot_delegate(self):
+        self.assertEqual(self.delegate([self.t.id], user=self.admin).status_code, 403)
 
     def test_branching_delegation(self):
         res = self.delegate([self.t.id, self.w.id])
@@ -824,7 +947,10 @@ class TaskDelegateEndpointTests(DelegationFixture):
         )
         audit = AuditLog.objects.get(action=AuditLog.Action.TASK_DELEGATED)
         self.assertEqual(audit.actor, self.z)
-        self.assertEqual(audit.details, {'task_id': self.task.id, 'assignee_ids': [self.t.id, self.w.id]})
+        self.assertEqual(
+            audit.details,
+            {'task_id': self.task.id, 'assignee_ids': [self.t.id, self.w.id]},
+        )
 
         # Z still reads it and sees the chain; T can read it now and can't delegate it back.
         self.assertEqual(len(res.json()['task']['assignments']), 4)
@@ -837,17 +963,24 @@ class TaskDelegateEndpointTests(DelegationFixture):
         self.assertEqual(self.delegate([self.t.id], user=self.x).status_code, 403)
         self.assertEqual(self.delegate([self.t.id], user=self.outsider).status_code, 404)
 
-    def test_only_people_from_the_candidate_list(self):
-        for user in (self.x, self.y, self.outsider):  # had it, had it, other team
-            self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
-        self.set_role(self.z, TeamMembership.Role.MEMBER_1)
-        for user in (self.o, self.l):  # ranked above a member
+    def test_strict_rank_and_activation_rules_enforced(self):
+        # X/Y had it, L is senior (rank 1 < 2), O is same rank (rank 2 == 2),
+        # pending has no E2EE keys, admin is not a standard user, outsider is in another team.
+        for user in (self.x, self.y, self.l, self.o, self.pending, self.admin, self.outsider):
             self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
         self.assertEqual(TaskAssignment.objects.filter(task=self.task).count(), 2)
 
-    def test_same_rank_is_allowed(self):
-        res = self.delegate([self.o.id])
-        self.assertEqual(res.status_code, 200, res.content)
+    def test_team_delegation_validates_every_member_rank_and_activation(self):
+        # Mixed team has a rank-2 member (not strictly > Z's rank 2) -> rejected.
+        res_mixed = self.delegate(team_id=self.mixed_team.id)
+        self.assertEqual(res_mixed.status_code, 400)
+
+        # Other team has rank 4 & 5 activated standard users -> allowed!
+        res_ok = self.delegate(team_id=self.other_team.id)
+        self.assertEqual(res_ok.status_code, 200, res_ok.content)
+        links = list(self.task.assignments.filter(parent=self.z_link))
+        self.assertEqual({l.assignee_id for l in links}, {self.outsider.id, self.outsider2.id})
+        self.assertTrue(all(l.via_team_id == self.other_team.id for l in links))
 
     def test_creator_holding_it_delegates_from_the_root(self):
         task = Task.objects.create(

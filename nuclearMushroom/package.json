@@ -7,6 +7,7 @@
     "@reduxjs/toolkit": "^2.16.0",
     "axios": "^1.22.0",
     "expo": "~58.1.1",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
@@ -47,6 +48,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "postinstall": "node ./scripts/patch-libsodium-cmake.js",
     "start": "expo start",
     "prebuild": "expo prebuild --clean",
     "ios": "expo run:ios",

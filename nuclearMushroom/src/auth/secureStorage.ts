@@ -31,11 +31,14 @@ export interface UpdateSecureTokensInput {
 
 export interface SecureSessionStorage {
   saveSession(session: SaveSecureSessionInput): Promise<void>;
+  /** Saves JWT tokens only and clears any stale private key (used while `must_change_password=true`). */
+  saveTokensOnly(tokens: UpdateSecureTokensInput): Promise<void>;
   updateTokens(tokens: UpdateSecureTokensInput): Promise<void>;
   getAccessToken(): Promise<string | null>;
   getRefreshToken(): Promise<string | null>;
   getPrivateKey(): Promise<string | null>;
   loadSession(): Promise<StoredSecureSession>;
+  hasTokens(): Promise<boolean>;
   hasCompleteSession(): Promise<boolean>;
   clearSession(): Promise<void>;
 }
@@ -83,6 +86,17 @@ export function createSecureSessionStorage(
       cachedAccessToken = accessToken;
       cachedRefreshToken = refreshToken;
       cachedPrivateKey = privateKey;
+    },
+
+    async saveTokensOnly({ accessToken, refreshToken }) {
+      await Promise.all([
+        adapter.setItemAsync(SECURE_STORAGE_KEYS.ACCESS_TOKEN, accessToken),
+        adapter.setItemAsync(SECURE_STORAGE_KEYS.REFRESH_TOKEN, refreshToken),
+        adapter.deleteItemAsync(SECURE_STORAGE_KEYS.PRIVATE_KEY),
+      ]);
+      cachedAccessToken = accessToken;
+      cachedRefreshToken = refreshToken;
+      cachedPrivateKey = null;
     },
 
     async updateTokens({ accessToken, refreshToken }) {
@@ -134,6 +148,11 @@ export function createSecureSessionStorage(
       cachedRefreshToken = refreshToken;
       cachedPrivateKey = privateKey;
       return { accessToken, refreshToken, privateKey };
+    },
+
+    async hasTokens() {
+      const { accessToken, refreshToken } = await this.loadSession();
+      return Boolean(accessToken && refreshToken);
     },
 
     async hasCompleteSession() {

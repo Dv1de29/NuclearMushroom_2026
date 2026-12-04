@@ -2,16 +2,28 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { fetchUser } from './user.thunks';
 
+export type UserRole = 'admin' | 'user';
+
+export interface UserTeamSummary {
+  id: number;
+  name: string;
+}
+
 /** The signed-in user, as the backend sends it (non-sensitive profile data only). */
 export interface User {
   /** Django primary key. Matches `TaskPerson.id`, e.g. to tell if the user is on a task. */
   id: number;
   username: string;
   email: string;
-  publicKey?: string;
-  role: string;
+  publicKey?: string | null;
+  role: UserRole;
+  /** Numeric hierarchy rank (1 = highest seniority). */
+  rank: number;
+  mustChangePassword: boolean;
   imageUrl: string;
-  /** The team the user's new tasks go to; `null` if they're in none. */
+  /** The single team the user belongs to, or `null` if unassigned. */
+  team: UserTeamSummary | null;
+  /** Mirrors `team?.id ?? null` for compatibility with task creation (`AddTaskPage`). */
   teamId: number | null;
 }
 

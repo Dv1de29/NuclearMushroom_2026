@@ -79,6 +79,7 @@ class TeamMembership(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(fields=['user'], name='unique_user_single_team'),
             models.UniqueConstraint(fields=['user', 'team'], name='unique_team_member'),
             models.CheckConstraint(
                 condition=Q(role__gte=1) & Q(role__lte=6), name='team_role_1_to_6'

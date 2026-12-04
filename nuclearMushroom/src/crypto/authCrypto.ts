@@ -34,6 +34,19 @@ export interface GeneratedEncryptedKeyPair {
   privateKeyNonce: string;
 }
 
+export interface ProvisioningAuthSecret {
+  normalizedEmail: string;
+  /** Standard Base64 (RFC 4648) encoding of 32-byte KDF subkey 2 for admin account provisioning. */
+  authSecret: string;
+}
+
+export interface PasswordChangeCryptoPayload {
+  current_auth_secret: string;
+  new_auth_secret: string;
+  encrypted_private_key: string;
+  private_key_nonce: string;
+}
+
 type SodiumLike = typeof sodium & {
   loadSumoVersion?: () => void;
   crypto_scalarmult_base?: (privateKey: Uint8Array) => Uint8Array;
@@ -284,9 +297,147 @@ export async function decryptPrivateKeyBackup(
   }
 }
 
+/**
+ * Derives ONLY the `authSecret` needed by an Admin to provision a shell account
+ * with a temporary password. Immediately wipes `backupKey` and `masterKey` — the
+ * Admin device NEVER generates the employee's X25519 key pair.
+ */
+export async function deriveProvisioningAuthSecret(
+  email: string,
+  tempPassword: string,
+  lib: SodiumLike = sodium,
+): Promise<ProvisioningAuthSecret> {
+  const derived = await deriveAuthAndBackupKeys(email, tempPassword, lib);
+  try {
+    return {
+      normalizedEmail: derived.normalizedEmail,
+      authSecret: derived.authSecret,
+    };
+  } finally {
+    zeroBytes(derived.backupKey);
+  }
+}
+
+/**
+ * Re-encrypts the user's EXISTING 32-byte X25519 private key under the backup key
+ * derived from `newPassword` with a fresh 24-byte nonce.
+ *
+ * SECURITY: NEVER rotates the X25519 key pair — `publicKey` and `privateKey` stay
+ * byte-for-byte identical so all existing `TaskKey` rows remain decryptable.
+ */
+export async function reencryptPrivateKeyForPasswordChange(
+  email: string,
+  currentPassword: string,
+  newPassword: string,
+  storedPrivateKeyBase64: string,
+  expectedPublicKeyBase64: string,
+  lib: SodiumLike = sodium,
+): Promise<PasswordChangeCryptoPayload> {
+  await ensureSodiumReady(lib);
+
+  if (!storedPrivateKeyBase64 || !expectedPublicKeyBase64) {
+    throw new Error('Existing E2EE key pair is required to change password.');
+  }
+
+  const privateKeyBytes = lib.from_base64(
+    storedPrivateKeyBase64,
+    lib.base64_variants.ORIGINAL,
+  );
+  const expectedPublicKeyBytes = lib.from_base64(
+    expectedPublicKeyBase64,
+    lib.base64_variants.ORIGINAL,
+  );
+
+  let currentDerived: DerivedAuthKeys | null = null;
+  let newDerived: DerivedAuthKeys | null = null;
+
+  try {
+    if (privateKeyBytes.length !== CRYPTO_CONTRACT.PRIVATE_KEY_BYTES) {
+      throw new Error('Stored private key has invalid length.');
+    }
+    if (expectedPublicKeyBytes.length !== CRYPTO_CONTRACT.PUBLIC_KEY_BYTES) {
+      throw new Error('Account public key has invalid length.');
+    }
+
+    verifyKeyPairMatchesPublicKey(privateKeyBytes, expectedPublicKeyBytes, lib);
+
+    currentDerived = await deriveAuthAndBackupKeys(email, currentPassword, lib);
+    newDerived = await deriveAuthAndBackupKeys(email, newPassword, lib);
+
+    const nonce = lib.randombytes_buf(CRYPTO_CONTRACT.PRIVATE_KEY_NONCE_BYTES);
+    const encryptedPrivateKeyBytes = lib.crypto_aead_xchacha20poly1305_ietf_encrypt(
+      privateKeyBytes,
+      '',
+      null,
+      nonce,
+      newDerived.backupKey,
+    );
+
+    if (
+      nonce.length !== CRYPTO_CONTRACT.PRIVATE_KEY_NONCE_BYTES ||
+      encryptedPrivateKeyBytes.length !== CRYPTO_CONTRACT.ENCRYPTED_PRIVATE_KEY_BYTES
+    ) {
+      throw new Error('Re-encrypted private key did not match cryptographic contract lengths.');
+    }
+
+    return {
+      current_auth_secret: currentDerived.authSecret,
+      new_auth_secret: newDerived.authSecret,
+      encrypted_private_key: lib.to_base64(
+        encryptedPrivateKeyBytes,
+        lib.base64_variants.ORIGINAL,
+      ),
+      private_key_nonce: lib.to_base64(nonce, lib.base64_variants.ORIGINAL),
+    };
+  } finally {
+    zeroBytes(privateKeyBytes);
+    wipeKeyMaterial(currentDerived?.backupKey);
+    wipeKeyMaterial(newDerived?.backupKey);
+  }
+}
+
 /** Securely wipes a byte array after use (e.g. `backupKey` after login/register). */
 export function wipeKeyMaterial(bytes: Uint8Array | null | undefined): void {
   if (bytes) {
     zeroBytes(bytes);
   }
+}
+
+const TEMP_PW_UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const TEMP_PW_LOWER = 'abcdefghijkmnopqrstuvwxyz';
+const TEMP_PW_DIGITS = '23456789';
+const TEMP_PW_SYMBOLS = '!@#$%^&*-_';
+const TEMP_PW_ALL = TEMP_PW_UPPER + TEMP_PW_LOWER + TEMP_PW_DIGITS + TEMP_PW_SYMBOLS;
+
+/**
+ * Generates a cryptographically random temporary password using libsodium CSPRNG
+ * for Admin account provisioning (guarantees upper, lower, digit, and symbol).
+ */
+export async function generateTemporaryPassword(
+  length = 14,
+  lib: SodiumLike = sodium,
+): Promise<string> {
+  await ensureSodiumReady(lib);
+  const safeLength = Math.max(12, length);
+  const bytes = lib.randombytes_buf(safeLength * 2);
+
+  const pick = (alphabet: string, byteVal: number) => alphabet[byteVal % alphabet.length];
+  const chars: string[] = [
+    pick(TEMP_PW_UPPER, bytes[0]),
+    pick(TEMP_PW_LOWER, bytes[1]),
+    pick(TEMP_PW_DIGITS, bytes[2]),
+    pick(TEMP_PW_SYMBOLS, bytes[3]),
+  ];
+  for (let i = 4; i < safeLength; i += 1) {
+    chars.push(pick(TEMP_PW_ALL, bytes[i]));
+  }
+  // Fisher-Yates shuffle with the second half of the random buffer.
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = bytes[safeLength + i] % (i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  zeroBytes(bytes);
+  return chars.join('');
 }
