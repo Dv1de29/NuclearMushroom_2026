@@ -23,10 +23,12 @@ class TeamMemberSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username')
     email = serializers.EmailField(source='user.email')
     public_key = serializers.CharField(source='user.public_key')
+    # `role` is the number (1 = owner, highest); `role_label` is what to show.
+    role_label = serializers.CharField(source='get_role_display')
 
     class Meta:
         model = TeamMembership
-        fields = ('id', 'username', 'email', 'public_key', 'role', 'joined_at')
+        fields = ('id', 'username', 'email', 'public_key', 'role', 'role_label', 'joined_at')
         read_only_fields = fields
 
 
@@ -53,13 +55,16 @@ class TeamCreateSerializer(serializers.Serializer):
 
 
 class TeamMemberAddSerializer(serializers.Serializer):
-    """Who to add: exactly one of `email` or `username`, and their `role` (default member)."""
+    """
+    Who to add: exactly one of `email` or `username`, and their `role` number,
+    2 (team lead) to 6 (member 4), default 3 (member 1). Owners can't be added.
+    """
 
     email = serializers.EmailField(required=False)
     username = serializers.CharField(required=False, max_length=150)
     role = serializers.ChoiceField(
-        choices=[TeamMembership.Role.LEAD, TeamMembership.Role.MEMBER],
-        default=TeamMembership.Role.MEMBER,
+        choices=[r for r in TeamMembership.Role if r != TeamMembership.Role.OWNER],
+        default=TeamMembership.Role.MEMBER_1,
     )
 
     def validate(self, attrs):

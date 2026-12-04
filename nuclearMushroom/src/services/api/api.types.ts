@@ -125,8 +125,11 @@ export interface UserPublicKeyApiResponse {
   public_key: string;
 }
 
-/** Team membership role matching `backend/api/models.py` (`TeamMembership.Role`). */
-export type TeamRoleApi = 'owner' | 'lead' | 'member';
+/**
+ * Team membership role matching `backend/api/models.py` (`TeamMembership.Role`):
+ * 1 owner (highest), 2 team lead, 3–6 member 1–4. Shown via `role_label`.
+ */
+export type TeamRoleApi = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Task assignment state matching `backend/api/models.py` (`TaskAssignment.State`). */
 /** `working` while someone holds the task, `delegated` once they've handed it on. */
@@ -152,6 +155,8 @@ export interface TeamMemberApiResponse {
   email: string;
   public_key: string;
   role: TeamRoleApi;
+  /** What to show for `role`, e.g. "Team lead". */
+  role_label: string;
   joined_at: string;
 }
 

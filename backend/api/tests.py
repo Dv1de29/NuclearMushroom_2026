@@ -143,7 +143,7 @@ class TeamEndpointTests(APITestCase):
         self.assertEqual(len(team['members']), 1)
         owner = team['members'][0]
         self.assertEqual(owner['id'], self.ana.id)
-        self.assertEqual(owner['role'], 'owner')
+        self.assertEqual((owner['role'], owner['role_label']), (1, 'Owner'))
         self.assertEqual(owner['public_key'], 'ana-public-key')
 
         entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_CREATED).last()
@@ -173,12 +173,15 @@ class TeamEndpointTests(APITestCase):
 
         res = self.client.post(url, {'email': 'BEN@example.com'}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
-        res = self.client.post(url, {'username': 'cara', 'role': 'lead'}, format='json')
+        res = self.client.post(url, {'username': 'cara', 'role': 2}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
 
         members = res.json()['members']
         self.assertEqual([m['id'] for m in members], [self.ana.id, self.ben.id, self.cara.id])
-        self.assertEqual([m['role'] for m in members], ['owner', 'member', 'lead'])
+        self.assertEqual([m['role'] for m in members], [1, 3, 2])
+        self.assertEqual(
+            [m['role_label'] for m in members], ['Owner', 'Member 1', 'Team lead']
+        )
 
         # Ben now sees the team too.
         self.client.force_authenticate(self.ben)
@@ -187,14 +190,15 @@ class TeamEndpointTests(APITestCase):
         entry = AuditLog.objects.filter(action=AuditLog.Action.TEAM_MEMBER_ADDED).last()
         self.assertEqual(entry.actor, self.ana)
         self.assertEqual(
-            entry.details, {'team_id': team['id'], 'member_id': self.cara.id, 'role': 'lead'}
+            entry.details, {'team_id': team['id'], 'member_id': self.cara.id, 'role': 2}
         )
 
         # Owners can't be added this way.
         self.client.force_authenticate(self.ana)
         dan = User.objects.create_user(email='dan@example.com', username='dan', password='x')
-        res = self.client.post(url, {'username': 'dan', 'role': 'owner'}, format='json')
-        self.assertEqual(res.status_code, 400)
+        for role in (1, 0, 7, 'owner'):
+            res = self.client.post(url, {'username': 'dan', 'role': role}, format='json')
+            self.assertEqual(res.status_code, 400, role)
         self.assertFalse(TeamMembership.objects.filter(user=dan).exists())
 
     def test_add_member_errors(self):
@@ -657,7 +661,8 @@ class TaskUpdateEndpointTests(APITestCase):
 
 class DelegationFixture(APITestCase):
     """
-    Group A: X, Z and O own it, L is a lead, T and W are members.
+    Group A: X, Z and O own it (1), L is team lead (2), Y and T are member 1 (3),
+    W is member 3 (5).
     X created the task and gave it to Y, who handed it to Z (one delegation so far).
     Z is working on it; T and W never had it.
     """
@@ -676,8 +681,9 @@ class DelegationFixture(APITestCase):
         cls.team = Team.objects.create(name='Group A', created_by=cls.x)
         Role = TeamMembership.Role
         for person, role in (
-            (cls.x, Role.OWNER), (cls.y, Role.MEMBER), (cls.z, Role.OWNER),
-            (cls.t, Role.MEMBER), (cls.w, Role.MEMBER), (cls.o, Role.OWNER), (cls.l, Role.LEAD),
+            (cls.x, Role.OWNER), (cls.y, Role.MEMBER_1), (cls.z, Role.OWNER),
+            (cls.t, Role.MEMBER_1), (cls.w, Role.MEMBER_3), (cls.o, Role.OWNER),
+            (cls.l, Role.TEAM_LEAD),
         ):
             TeamMembership.objects.create(user=person, team=cls.team, role=role)
         other = Team.objects.create(name='Other', created_by=cls.outsider)
@@ -734,12 +740,20 @@ class DelegateCandidatesEndpointTests(DelegationFixture):
             {'id': self.t.id, 'username': 't', 'image_url': '', 'public_key': 't-public-key'},
         )
 
-    def test_owner_above_lead_above_member(self):
+    def test_same_or_bigger_role_number(self):
         Role = TeamMembership.Role
-        self.set_role(self.z, Role.LEAD)
+        self.set_role(self.z, Role.TEAM_LEAD)  # 2
         self.assertEqual(self.usernames(self.z), ['l', 't', 'w'])
-        self.set_role(self.z, Role.MEMBER)
+        self.set_role(self.z, Role.MEMBER_1)  # 3
         self.assertEqual(self.usernames(self.z), ['t', 'w'])
+        self.set_role(self.z, Role.MEMBER_2)  # 4
+        self.assertEqual(self.usernames(self.z), ['w'])
+        self.set_role(self.z, Role.MEMBER_4)  # 6
+        self.assertEqual(self.usernames(self.z), [])
+
+    def test_role_must_be_1_to_6(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            self.set_role(self.z, 7)
 
     def test_only_working_holders_can_delegate(self):
         self.assertEqual(self.get(self.y).status_code, 403)  # delegated it already
@@ -826,7 +840,7 @@ class TaskDelegateEndpointTests(DelegationFixture):
     def test_only_people_from_the_candidate_list(self):
         for user in (self.x, self.y, self.outsider):  # had it, had it, other team
             self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
-        self.set_role(self.z, TeamMembership.Role.MEMBER)
+        self.set_role(self.z, TeamMembership.Role.MEMBER_1)
         for user in (self.o, self.l):  # ranked above a member
             self.assertEqual(self.delegate([user.id]).status_code, 400, user.username)
         self.assertEqual(TaskAssignment.objects.filter(task=self.task).count(), 2)

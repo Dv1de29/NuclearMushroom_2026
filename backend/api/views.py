@@ -109,7 +109,7 @@ class TeamDetailView(APIView):
 class TeamMemberAddView(APIView):
     """
     `POST /teams/<id>/members/` `{ "email" }` or `{ "username" }`, optionally with
-    `"role": "lead" | "member"` (default member): add someone to a team.
+    `"role": 2..6` (default 3, member 1; see `TeamMembership.Role`): add someone to a team.
     Only the team's owners can.
     """
 
@@ -373,15 +373,18 @@ def _my_working_link(task, user) -> TaskAssignment:
 
 def _delegate_candidates(task, user):
     """
-    Who `user` may hand `task` to: active members of the task's team whose role there
-    ranks the same as the user's or lower, and who never had the task (not the creator, nor anyone
+    Who `user` may hand `task` to: active members of the task's team whose role number
+    there is the same as the user's or bigger (1 is the highest), and who never had the task (not the creator, nor anyone
     in its chain).
     """
+    my_role = TeamMembership.role_of(user, task.team_id)
+    if my_role is None:
+        return User.objects.none()
     had_it = {task.created_by_id, *task.assignments.values_list('assignee_id', flat=True)}
     return (
         User.objects.filter(
             team_memberships__team_id=task.team_id,
-            team_memberships__role__in=TeamMembership.roles_up_to(user, task.team_id),
+            team_memberships__role__gte=my_role,
             is_active=True,
             is_agent=False,
         )
