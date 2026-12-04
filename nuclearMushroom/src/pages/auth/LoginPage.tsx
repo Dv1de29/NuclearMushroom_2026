@@ -1,10 +1,8 @@
-import { router } from 'expo-router';
 import { AlertCircle, Lock, Mail, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -171,18 +169,9 @@ export default function LoginPage() {
             </View>
 
             <View style={styles.footer}>
-              <Text style={[styles.footerText, { color: colors.text.secondary }]}>
-                New to NuclearMushroom?
+              <Text style={[styles.footerText, { color: colors.text.tertiary }]}>
+                Accounts are provisioned by your workspace administrator.
               </Text>
-              <Pressable
-                disabled={isSubmitting}
-                onPress={() => router.push('/register')}
-                hitSlop={8}>
-                <Text
-                  style={[styles.footerLink, { color: colors.text.interactive }]}>
-                  Create account
-                </Text>
-              </Pressable>
             </View>
           </View>
         </ScrollView>
@@ -262,19 +251,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: Spacing.one + 2,
     paddingTop: Spacing.two,
   },
   footerText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  footerLink: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '700',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
 });

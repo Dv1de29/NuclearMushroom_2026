@@ -64,22 +64,24 @@ class Command(BaseCommand):
 
     def _load_users(self, User, records):
         users = {}
-        for record in records:
+        for idx, record in enumerate(records, start=1):
             # Same as registering from the app: Django stores an Argon2 hash
             # of auth_secret, never the password itself.
             user = User.objects.create_user(
                 email=record['email'],
                 username=record['username'],
                 password=record['auth_secret'],
-                role=record['role'],
+                role=User.Role.USER,
+                rank=idx,
+                must_change_password=False,
                 public_key=record['public_key'],
                 encrypted_private_key=record['encrypted_private_key'],
                 private_key_nonce=record['private_key_nonce'],
             )
             log_audit_event(
-                action=AuditLog.Action.REGISTER,
+                action=AuditLog.Action.USER_PROVISIONED,
                 actor=user,
-                details={'email': user.email, 'source': 'seed_demo'},
+                details={'email': user.email, 'role': user.role, 'rank': user.rank, 'source': 'seed_demo'},
             )
             log_audit_event(
                 action=AuditLog.Action.KEY_SET,
@@ -94,18 +96,20 @@ class Command(BaseCommand):
         for record in records:
             owner = users[record['owner']]
             team = Team.objects.create(name=record['name'], created_by=owner)
-            TeamMembership.objects.create(team=team, user=owner, role=TeamMembership.Role.OWNER)
             log_audit_event(
                 action=AuditLog.Action.TEAM_CREATED, actor=owner, details={'team_id': team.id}
             )
+            if not TeamMembership.objects.filter(user=owner).exists():
+                TeamMembership.objects.create(team=team, user=owner, role=TeamMembership.Role.OWNER)
             for username in record['members']:
                 member = users[username]
-                TeamMembership.objects.create(team=team, user=member)
-                log_audit_event(
-                    action=AuditLog.Action.TEAM_MEMBER_ADDED,
-                    actor=owner,
-                    details={'team_id': team.id, 'member_id': member.id},
-                )
+                if not TeamMembership.objects.filter(user=member).exists():
+                    TeamMembership.objects.create(team=team, user=member)
+                    log_audit_event(
+                        action=AuditLog.Action.TEAM_MEMBER_ADDED,
+                        actor=owner,
+                        details={'team_id': team.id, 'member_id': member.id},
+                    )
             teams[record['name']] = team
         return teams
 

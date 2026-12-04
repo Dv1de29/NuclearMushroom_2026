@@ -32,6 +32,12 @@ const VIRTUAL_STUBS = new Map([
      }`,
   ],
   [
+    'expo-clipboard',
+    `let lastCopied = '';
+     export async function setStringAsync(text) { lastCopied = text; return true; }
+     export async function getStringAsync() { return lastCopied; }`,
+  ],
+  [
     'react-native-mmkv',
     `export function createMMKV() {
        const map = new Map();
@@ -714,10 +720,30 @@ test('tasks and teams Redux state reset cleanly on logout / clearAuthSession / s
 
   // Seed User A session & decrypted task in memory
   testStore.dispatch(
-    setAuthSession({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA' }),
+    setAuthSession({
+      id: 1,
+      email: 'alice@example.com',
+      username: 'alice',
+      role: 'user',
+      rank: 2,
+      team: { id: 1, name: 'Security' },
+      mustChangePassword: false,
+      publicKey: 'pubA',
+    }),
   );
   testStore.dispatch(
-    setUser({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA', role: 'Lead', imageUrl: '' }),
+    setUser({
+      id: 1,
+      email: 'alice@example.com',
+      username: 'alice',
+      publicKey: 'pubA',
+      role: 'user',
+      rank: 2,
+      mustChangePassword: false,
+      imageUrl: '',
+      team: { id: 1, name: 'Security' },
+      teamId: 1,
+    }),
   );
   testStore.dispatch(taskUpserted(sampleTask));
   assert.equal(selectAllTasks(testStore.getState()).length, 1);
@@ -737,10 +763,30 @@ test('tasks and teams Redux state reset cleanly on logout / clearAuthSession / s
 
   // Re-seed full state and verify handleSessionExpiredThunk wipes auth, user, tasks, teams
   testStore.dispatch(
-    setAuthSession({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA' }),
+    setAuthSession({
+      id: 1,
+      email: 'alice@example.com',
+      username: 'alice',
+      role: 'user',
+      rank: 2,
+      team: { id: 1, name: 'Security' },
+      mustChangePassword: false,
+      publicKey: 'pubA',
+    }),
   );
   testStore.dispatch(
-    setUser({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA', role: 'Lead', imageUrl: '' }),
+    setUser({
+      id: 1,
+      email: 'alice@example.com',
+      username: 'alice',
+      publicKey: 'pubA',
+      role: 'user',
+      rank: 2,
+      mustChangePassword: false,
+      imageUrl: '',
+      team: { id: 1, name: 'Security' },
+      teamId: 1,
+    }),
   );
   testStore.dispatch(taskUpserted(sampleTask));
   testStore.dispatch(handleSessionExpiredThunk());
@@ -831,4 +877,168 @@ test('openEncryptedLocalDb generates 64-hex SecureStore key, runs PRAGMA key + c
   assert.equal(fallbackResult.cipherVersion, null);
   assert.equal(fallbackErrors.length, 1);
   assert.match(fallbackErrors[0], /SQLCipher is NOT active/);
+});
+
+test('deriveProvisioningAuthSecret matches Django seed_admin PyNaCl parity vector byte-for-byte', async () => {
+  const sodiumMod = await import('libsodium-wrappers-sumo');
+  const sodium = sodiumMod.default;
+  await sodium.ready;
+
+  const { deriveProvisioningAuthSecret, generateTemporaryPassword } = await import(
+    '@/crypto/authCrypto'
+  );
+  const { validateRegisterPassword } = await import('@/pages/auth/validation');
+
+  const provisioned = await deriveProvisioningAuthSecret(
+    '  Admin@Example.COM ',
+    'TempAdminPass2026!',
+    sodium,
+  );
+  assert.equal(provisioned.normalizedEmail, 'admin@example.com');
+  assertStrictStandardBase64Bytes(provisioned.authSecret, 32, 'provisioned auth_secret');
+  assert.equal(
+    provisioned.authSecret,
+    'b1ZIsKA+MxbRduEKQtTV6smt6i+CAUrq5bco0O7Rt+Q=',
+    'Frontend auth_secret must match backend PyNaCl seed_admin derivation byte-for-byte',
+  );
+
+  // Generated temporary passwords must pass strength checks
+  const tempPw = await generateTemporaryPassword(14, sodium);
+  assert.equal(tempPw.length, 14);
+  assert.equal(validateRegisterPassword(tempPw), null);
+});
+
+test('reencryptPrivateKeyForPasswordChange preserves X25519 keys so older TaskKeys stay decryptable', async () => {
+  const sodiumMod = await import('libsodium-wrappers-sumo');
+  const sodium = sodiumMod.default;
+  await sodium.ready;
+
+  const {
+    decryptPrivateKeyBackup,
+    deriveAuthAndBackupKeys,
+    generateAndEncryptKeyPair,
+    reencryptPrivateKeyForPasswordChange,
+    wipeKeyMaterial,
+  } = await import('@/crypto/authCrypto');
+  const {
+    decryptTaskContent,
+    encryptTaskContent,
+    generateTaskKey,
+    unwrapTaskKey,
+    wrapTaskKeyForRecipient,
+  } = await import('@/crypto/taskCrypto');
+
+  const email = 'alice@example.com';
+  const oldPassword = 'OldStrongPassword-2026!';
+  const newPassword = 'NewStrongPassword-2027!';
+
+  // 1. Alice completes initial setup with oldPassword and gets an X25519 key pair.
+  const oldDerived = await deriveAuthAndBackupKeys(email, oldPassword, sodium);
+  const aliceKeyPair = await generateAndEncryptKeyPair(oldDerived.backupKey, sodium);
+
+  // 2. Bob creates an encrypted task and wraps its TaskKey for Alice BEFORE her password change.
+  const bobDerived = await deriveAuthAndBackupKeys('bob@example.com', 'BobStrongPass-2026!', sodium);
+  const bobKeyPair = await generateAndEncryptKeyPair(bobDerived.backupKey, sodium);
+  wipeKeyMaterial(bobDerived.backupKey);
+
+  const taskKey = await generateTaskKey(sodium);
+  const originalTask = {
+    title: 'Pre-Password-Change Secret Task',
+    description: 'Must remain decryptable after Alice changes her password!',
+  };
+  const encryptedTask = await encryptTaskContent(originalTask, taskKey, sodium);
+  const wrappedForAlice = await wrapTaskKeyForRecipient(
+    taskKey,
+    aliceKeyPair.publicKey,
+    bobKeyPair.privateKey,
+    sodium,
+  );
+  wipeKeyMaterial(taskKey);
+
+  // 3. Alice changes her password from Profile without rotating her X25519 key pair.
+  const changePayload = await reencryptPrivateKeyForPasswordChange(
+    email,
+    oldPassword,
+    newPassword,
+    aliceKeyPair.privateKey,
+    aliceKeyPair.publicKey,
+    sodium,
+  );
+
+  assertStrictStandardBase64Bytes(changePayload.current_auth_secret, 32, 'current_auth_secret');
+  assertStrictStandardBase64Bytes(changePayload.new_auth_secret, 32, 'new_auth_secret');
+  assertStrictStandardBase64Bytes(changePayload.encrypted_private_key, 48, 're-encrypted private_key');
+  assertStrictStandardBase64Bytes(changePayload.private_key_nonce, 24, 'new private_key_nonce');
+  assert.equal(changePayload.current_auth_secret, oldDerived.authSecret);
+  assert.notEqual(changePayload.new_auth_secret, changePayload.current_auth_secret);
+  assert.notEqual(changePayload.private_key_nonce, aliceKeyPair.privateKeyNonce);
+
+  // 4. Old backupKey can no longer decrypt the re-encrypted private key backup.
+  await assert.rejects(() =>
+    decryptPrivateKeyBackup(
+      changePayload.encrypted_private_key,
+      changePayload.private_key_nonce,
+      oldDerived.backupKey,
+      aliceKeyPair.publicKey,
+      sodium,
+    ),
+  );
+  wipeKeyMaterial(oldDerived.backupKey);
+
+  // 5. New device login with newPassword decrypts the EXACT SAME private key.
+  const newDerived = await deriveAuthAndBackupKeys(email, newPassword, sodium);
+  assert.equal(newDerived.authSecret, changePayload.new_auth_secret);
+  const recoveredPrivateKey = await decryptPrivateKeyBackup(
+    changePayload.encrypted_private_key,
+    changePayload.private_key_nonce,
+    newDerived.backupKey,
+    aliceKeyPair.publicKey,
+    sodium,
+  );
+  wipeKeyMaterial(newDerived.backupKey);
+  assert.equal(
+    recoveredPrivateKey,
+    aliceKeyPair.privateKey,
+    'Password change must preserve the exact X25519 private key',
+  );
+
+  // 6. Using the recovered private key, Alice unwraps the OLDER TaskKey and reads the task!
+  const unwrappedTaskKey = await unwrapTaskKey(
+    wrappedForAlice.encrypted_key,
+    wrappedForAlice.key_nonce,
+    bobKeyPair.publicKey,
+    recoveredPrivateKey,
+    sodium,
+  );
+  const decryptedTask = await decryptTaskContent(
+    encryptedTask.ciphertext,
+    encryptedTask.nonce,
+    unwrappedTaskKey,
+    sodium,
+  );
+  wipeKeyMaterial(unwrappedTaskKey);
+  assert.deepEqual(decryptedTask, originalTask);
+});
+
+test('secureSessionStorage.saveTokensOnly clears stale private key for first-login setup flow', async () => {
+  const { createSecureSessionStorage } = await import('@/auth/secureStorage');
+  const adapter = createMemorySecureStoreAdapter();
+  const storage = createSecureSessionStorage(adapter);
+
+  await storage.saveSession({
+    accessToken: 'prev-acc',
+    refreshToken: 'prev-ref',
+    privateKey: 'stale-priv-key',
+  });
+  assert.equal(await storage.hasCompleteSession(), true);
+
+  await storage.saveTokensOnly({
+    accessToken: 'setup-acc',
+    refreshToken: 'setup-ref',
+  });
+  assert.equal(await storage.hasTokens(), true);
+  assert.equal(await storage.hasCompleteSession(), false);
+  assert.equal(await storage.getAccessToken(), 'setup-acc');
+  assert.equal(await storage.getRefreshToken(), 'setup-ref');
+  assert.equal(await storage.getPrivateKey(), null);
 });

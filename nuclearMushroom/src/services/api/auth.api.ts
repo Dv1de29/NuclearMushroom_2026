@@ -1,25 +1,18 @@
 import type {
+  ChangePasswordApiResponse,
+  ChangePasswordRequestPayload,
+  CompleteSetupApiResponse,
+  CompleteSetupRequestPayload,
   LoginApiResponse,
   LoginRequestPayload,
   LogoutRequestPayload,
   RefreshApiResponse,
   RefreshRequestPayload,
-  RegisterApiResponse,
-  RegisterRequestPayload,
   UserPublicKeyApiResponse,
 } from './api.types';
 import { getRequest, postRequest } from './client';
 
-/** `POST /auth/register` — creates a new human account with E2EE key backup. */
-export const registerAccount = (
-  payload: RegisterRequestPayload,
-): Promise<RegisterApiResponse> =>
-  postRequest<RegisterApiResponse, RegisterRequestPayload>('/auth/register', payload, {
-    skipAuth: true,
-    skipAuthRefresh: true,
-  });
-
-/** `POST /auth/login` — authenticates with derived `auth_secret` and returns encrypted key backup. */
+/** `POST /auth/login` — authenticates with derived `auth_secret` and returns encrypted key backup (or `null` if setup required). */
 export const loginAccount = (
   payload: LoginRequestPayload,
 ): Promise<LoginApiResponse> =>
@@ -27,6 +20,24 @@ export const loginAccount = (
     skipAuth: true,
     skipAuthRefresh: true,
   });
+
+/** `POST /auth/complete-setup` — activates a provisioned account with a permanent password and client-generated X25519 keys. */
+export const completeAccountSetup = (
+  payload: CompleteSetupRequestPayload,
+): Promise<CompleteSetupApiResponse> =>
+  postRequest<CompleteSetupApiResponse, CompleteSetupRequestPayload>(
+    '/auth/complete-setup',
+    payload,
+  );
+
+/** `POST /auth/change-password` — changes password & re-encrypted private key backup while keeping the X25519 key pair unchanged. */
+export const changePassword = (
+  payload: ChangePasswordRequestPayload,
+): Promise<ChangePasswordApiResponse> =>
+  postRequest<ChangePasswordApiResponse, ChangePasswordRequestPayload>(
+    '/auth/change-password',
+    payload,
+  );
 
 /** `POST /auth/refresh` — rotates and blacklists the previous refresh token. */
 export const refreshAuthToken = (

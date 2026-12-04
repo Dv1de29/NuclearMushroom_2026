@@ -8,18 +8,30 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
+/** Role values matching `accounts.models.User.Role`. */
+export type UserRoleApi = 'admin' | 'user';
+
+/** Compact team summary returned on auth/profile/admin user payloads. */
+export interface TeamSummaryApiResponse {
+  id: number;
+  name: string;
+}
+
 /**
- * `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set.
- * `team` is the id of the team the user's new tasks go to, `null` if they're in none.
+ * `GET /user/` — the signed-in user's profile.
+ * `team` is `{ id, name } | null`; `team_id` mirrors `team?.id ?? null`.
  */
 export interface UserApiResponse {
   id: number;
   username: string;
   email: string;
-  public_key: string;
-  role: string;
+  public_key: string | null;
+  role: UserRoleApi;
+  rank: number;
+  must_change_password: boolean;
   image_url: string;
-  team: number | null;
+  team: TeamSummaryApiResponse | null;
+  team_id: number | null;
 }
 
 /**
@@ -52,38 +64,27 @@ export interface CreateTaskApiRequest {
 }
 
 /**
- * `POST /task/delegate/` body: hand the current user's place on a task to these people.
- * `keys` holds the task key locked by the current user for each of them.
+ * `POST /task/delegate/` body: hand the current user's place on a task to one or more
+ * people (`user_ids`) or an entire team (`team_id`).
+ * `keys` holds the task key locked by the current user for each target.
  */
 export interface DelegateTaskApiRequest {
   task_id: number;
-  user_ids: number[];
+  user_ids?: number[];
+  team_id?: number | null;
   keys: TaskKeyWritePayload[];
 }
 
-/** User summary returned by `POST /auth/register` and `POST /auth/login`. */
+/** User summary returned by `/auth/login`, `/auth/complete-setup`, and `/auth/change-password`. */
 export interface AuthUserApiResponse {
   id: number;
   email: string;
   username: string;
-  public_key: string;
-}
-
-/** Request payload for `POST /auth/register`. */
-export interface RegisterRequestPayload {
-  email: string;
-  username: string;
-  auth_secret: string;
-  public_key: string;
-  encrypted_private_key: string;
-  private_key_nonce: string;
-}
-
-/** `201 Created` response from `POST /auth/register`. */
-export interface RegisterApiResponse {
-  access: string;
-  refresh: string;
-  user: AuthUserApiResponse;
+  role: UserRoleApi;
+  rank: number;
+  team: TeamSummaryApiResponse | null;
+  must_change_password: boolean;
+  public_key: string | null;
 }
 
 /** Request payload for `POST /auth/login`. */
@@ -92,14 +93,45 @@ export interface LoginRequestPayload {
   auth_secret: string;
 }
 
-/** `200 OK` response from `POST /auth/login`. */
+/** `200 OK` response from `POST /auth/login`. Key fields are `null` while `must_change_password` is `true`. */
 export interface LoginApiResponse {
   access: string;
   refresh: string;
   user: AuthUserApiResponse;
+  public_key: string | null;
+  encrypted_private_key: string | null;
+  private_key_nonce: string | null;
+}
+
+/** Request payload for `POST /auth/complete-setup`. */
+export interface CompleteSetupRequestPayload {
+  current_auth_secret: string;
+  new_auth_secret: string;
   public_key: string;
   encrypted_private_key: string;
   private_key_nonce: string;
+}
+
+/** `200 OK` response from `POST /auth/complete-setup`. */
+export interface CompleteSetupApiResponse {
+  access: string;
+  refresh: string;
+  user: AuthUserApiResponse;
+}
+
+/** Request payload for `POST /auth/change-password`. Never rotates `public_key`. */
+export interface ChangePasswordRequestPayload {
+  current_auth_secret: string;
+  new_auth_secret: string;
+  encrypted_private_key: string;
+  private_key_nonce: string;
+}
+
+/** `200 OK` response from `POST /auth/change-password`. */
+export interface ChangePasswordApiResponse {
+  access: string;
+  refresh: string;
+  user: AuthUserApiResponse;
 }
 
 /** Request payload for `POST /auth/refresh`. */
@@ -123,6 +155,39 @@ export interface UserPublicKeyApiResponse {
   id: number;
   username: string;
   public_key: string;
+  rank: number;
+  role: UserRoleApi;
+}
+
+/** Account row returned by `GET/POST /admin/users/` and `PATCH /admin/users/<id>/`. */
+export interface AdminUserApiResponse {
+  id: number;
+  email: string;
+  username: string;
+  role: UserRoleApi;
+  rank: number;
+  team: TeamSummaryApiResponse | null;
+  must_change_password: boolean;
+  has_e2ee_keys: boolean;
+  is_active: boolean;
+  date_joined: string;
+}
+
+/** Request payload for `POST /admin/users/`. */
+export interface AdminCreateUserPayload {
+  email: string;
+  username: string;
+  auth_secret: string;
+  role: UserRoleApi;
+  rank: number;
+  team_id?: number | null;
+}
+
+/** Request payload for `PATCH /admin/users/<id>/`. */
+export interface AdminUpdateUserPayload {
+  role?: UserRoleApi;
+  rank?: number;
+  team_id?: number | null;
 }
 
 /**
@@ -152,7 +217,10 @@ export interface TeamMemberApiResponse {
   id: number;
   username: string;
   email: string;
-  public_key: string;
+  public_key: string | null;
+  rank?: number;
+  user_role?: UserRoleApi;
+  has_e2ee_keys?: boolean;
   role: TeamRoleApi;
   /** What to show for `role`, e.g. "Team lead". */
   role_label: string;
@@ -249,7 +317,11 @@ export interface TaskUserApiResponse {
   username: string;
   /** `''` when not set. */
   image_url: string;
-  public_key: string;
+  public_key: string | null;
+  rank?: number;
+  role?: UserRoleApi;
+  team?: TeamSummaryApiResponse | null;
+  has_e2ee_keys?: boolean;
 }
 
 /** `GET /tasks/`: every task the user holds a key for, plus everyone they refer to. */
