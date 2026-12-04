@@ -1,28 +1,42 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
+from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
+from rest_framework_simplejwt.token_blacklist.models import (
+    BlacklistedToken,
+    OutstandingToken,
+)
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .audit import log_audit_event
-from .models import AuditLog
+from .models import AuditLog, User as AccountsUser
+from .permissions import IsActivatedUser, IsAdminRole
 from .serializers import (
+    AdminCreateUserSerializer,
+    AdminUpdateUserSerializer,
+    AdminUserSerializer,
     AuditedTokenRefreshSerializer,
+    ChangePasswordSerializer,
+    CompleteSetupSerializer,
     CurrentUserSerializer,
     LoginSerializer,
     LogoutSerializer,
-    RegisterSerializer,
     UserPublicKeySerializer,
     UserSummarySerializer,
 )
-from .throttles import LoginRateThrottle, RefreshRateThrottle, RegisterRateThrottle
+from .throttles import (
+    LoginRateThrottle,
+    PasswordChangeRateThrottle,
+    RefreshRateThrottle,
+)
 
 User = get_user_model()
 
@@ -38,47 +52,10 @@ def _get_dummy_argon2_hash() -> str:
     return _DUMMY_ARGON2_HASH
 
 
-class RegisterView(APIView):
-    authentication_classes = ()
-    permission_classes = (AllowAny,)
-    throttle_classes = (RegisterRateThrottle,)
-
-    def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        validated = serializer.validated_data
-
-        with transaction.atomic():
-            user = User.objects.create_user(
-                email=validated['email'],
-                username=validated['username'],
-                password=validated['auth_secret'],
-                public_key=validated['public_key'],
-                encrypted_private_key=validated['encrypted_private_key'],
-                private_key_nonce=validated['private_key_nonce'],
-            )
-            refresh = RefreshToken.for_user(user)
-            log_audit_event(
-                action=AuditLog.Action.REGISTER,
-                request=request,
-                actor=user,
-                details={'email': user.email},
-            )
-            log_audit_event(
-                action=AuditLog.Action.KEY_SET,
-                request=request,
-                actor=user,
-                details={'key_algorithm': 'x25519'},
-            )
-
-        return Response(
-            {
-                'access': str(refresh.access_token),
-                'refresh': str(refresh),
-                'user': UserSummarySerializer(user).data,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+def _blacklist_all_user_refresh_tokens(user) -> None:
+    """Revoke every outstanding refresh token for `user` (e.g. on password change)."""
+    for outstanding in OutstandingToken.objects.filter(user=user):
+        BlacklistedToken.objects.get_or_create(token=outstanding)
 
 
 class LoginView(APIView):
@@ -127,9 +104,132 @@ class LoginView(APIView):
                 'access': str(refresh.access_token),
                 'refresh': str(refresh),
                 'user': UserSummarySerializer(user).data,
-                'public_key': user.public_key,
-                'encrypted_private_key': user.encrypted_private_key,
-                'private_key_nonce': user.private_key_nonce,
+                'public_key': None if user.must_change_password else user.public_key,
+                'encrypted_private_key': (
+                    None if user.must_change_password else user.encrypted_private_key
+                ),
+                'private_key_nonce': (
+                    None if user.must_change_password else user.private_key_nonce
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CompleteSetupView(APIView):
+    """
+    `POST /auth/complete-setup`: mandatory first-login activation for an
+    admin-provisioned shell account. Sets the user's permanent password and
+    device-generated X25519 E2EE key backup, revoking all prior refresh tokens.
+    """
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (PasswordChangeRateThrottle,)
+
+    def post(self, request):
+        user = request.user
+        if not user.must_change_password:
+            return Response(
+                {'detail': 'Account setup is already completed.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        serializer = CompleteSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        if not user.check_password(validated['current_auth_secret']):
+            return Response(
+                {'current_auth_secret': ['Current temporary password is incorrect.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user.set_password(validated['new_auth_secret'])
+            user.public_key = validated['public_key']
+            user.encrypted_private_key = validated['encrypted_private_key']
+            user.private_key_nonce = validated['private_key_nonce']
+            user.must_change_password = False
+            user.save(
+                update_fields=[
+                    'password',
+                    'public_key',
+                    'encrypted_private_key',
+                    'private_key_nonce',
+                    'must_change_password',
+                ]
+            )
+            _blacklist_all_user_refresh_tokens(user)
+            refresh = RefreshToken.for_user(user)
+            log_audit_event(
+                action=AuditLog.Action.PASSWORD_CHANGED,
+                request=request,
+                actor=user,
+                details={'source': 'complete_setup'},
+            )
+            log_audit_event(
+                action=AuditLog.Action.KEY_SET,
+                request=request,
+                actor=user,
+                details={'key_algorithm': 'x25519'},
+            )
+
+        return Response(
+            {
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
+                'user': UserSummarySerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ChangePasswordView(APIView):
+    """
+    `POST /auth/change-password`: post-activation password change.
+    Re-encrypts the existing private key backup under the new `backup_key`
+    without rotating `public_key`, and revokes all prior refresh tokens.
+    """
+
+    permission_classes = (IsActivatedUser,)
+    throttle_classes = (PasswordChangeRateThrottle,)
+
+    def post(self, request):
+        user = request.user
+        serializer = ChangePasswordSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        if not user.check_password(validated['current_auth_secret']):
+            return Response(
+                {'current_auth_secret': ['Current password is incorrect.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            user.set_password(validated['new_auth_secret'])
+            user.encrypted_private_key = validated['encrypted_private_key']
+            user.private_key_nonce = validated['private_key_nonce']
+            user.save(
+                update_fields=[
+                    'password',
+                    'encrypted_private_key',
+                    'private_key_nonce',
+                ]
+            )
+            _blacklist_all_user_refresh_tokens(user)
+            refresh = RefreshToken.for_user(user)
+            log_audit_event(
+                action=AuditLog.Action.PASSWORD_CHANGED,
+                request=request,
+                actor=user,
+                details={'source': 'profile'},
+            )
+
+        return Response(
+            {
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
             },
             status=status.HTTP_200_OK,
         )
@@ -206,10 +306,15 @@ class LogoutView(APIView):
 
 
 class UserPublicKeyView(APIView):
-    permission_classes = (IsAuthenticated,)
+    permission_classes = (IsActivatedUser,)
 
     def get(self, request, user_id: int):
-        user = get_object_or_404(User, pk=user_id, is_active=True)
+        user = get_object_or_404(User, pk=user_id, is_active=True, is_agent=False)
+        if user.must_change_password or not user.public_key:
+            return Response(
+                {'detail': 'Target user has not completed E2EE account setup yet.'},
+                status=status.HTTP_409_CONFLICT,
+            )
         return Response(
             UserPublicKeySerializer(user).data,
             status=status.HTTP_200_OK,
@@ -222,4 +327,155 @@ class CurrentUserView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        return Response(CurrentUserSerializer(request.user).data, status=status.HTTP_200_OK)
+        return Response(
+            CurrentUserSerializer(request.user).data,
+            status=status.HTTP_200_OK,
+        )
+
+
+def _admin_users_queryset():
+    from api.models import TeamMembership
+
+    return (
+        User.objects.filter(is_agent=False)
+        .prefetch_related(
+            Prefetch(
+                'team_memberships',
+                queryset=TeamMembership.objects.select_related('team').order_by('joined_at', 'id'),
+            )
+        )
+        .order_by('role', 'rank', 'username')
+    )
+
+
+class AdminUserListCreateView(APIView):
+    """
+    `GET /admin/users/`: list all human accounts.
+    `POST /admin/users/`: provision a shell account (`must_change_password=True`,
+    E2EE key columns NULL) so the user generates their own keys on first login.
+    """
+
+    permission_classes = (IsAdminRole,)
+
+    def get(self, request):
+        users = _admin_users_queryset()
+        return Response(AdminUserSerializer(users, many=True).data)
+
+    def post(self, request):
+        from api.models import TeamMembership
+
+        serializer = AdminCreateUserSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+        team = validated['team_id']
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                email=validated['email'],
+                username=validated['username'],
+                password=validated['auth_secret'],
+                role=validated['role'],
+                rank=validated['rank'],
+                must_change_password=True,
+                public_key=None,
+                encrypted_private_key=None,
+                private_key_nonce=None,
+            )
+            if team is not None:
+                TeamMembership.objects.create(user=user, team=team)
+            log_audit_event(
+                action=AuditLog.Action.USER_PROVISIONED,
+                request=request,
+                actor=request.user,
+                details={
+                    'provisioned_user_id': user.id,
+                    'email': user.email,
+                    'role': user.role,
+                    'rank': user.rank,
+                    'team_id': team.id if team else None,
+                },
+            )
+
+        refreshed = _admin_users_queryset().get(pk=user.pk)
+        return Response(
+            AdminUserSerializer(refreshed).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class AdminUserDetailView(APIView):
+    """
+    `PATCH /admin/users/<id>/`: update `rank` (>= 1), `role`, and/or single `team_id`.
+    Blocks self-demotion and demoting the last remaining active admin.
+    """
+
+    permission_classes = (IsAdminRole,)
+
+    def patch(self, request, user_id: int):
+        from api.models import TeamMembership
+
+        target = get_object_or_404(User, pk=user_id, is_agent=False)
+        serializer = AdminUpdateUserSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        new_role = validated.get('role')
+        if new_role is not None and new_role != target.role:
+            if target.pk == request.user.pk and new_role != AccountsUser.Role.ADMIN:
+                raise ValidationError({'role': 'You cannot demote your own admin account.'})
+            if (
+                target.role == AccountsUser.Role.ADMIN
+                and new_role != AccountsUser.Role.ADMIN
+                and not User.objects.filter(
+                    role=AccountsUser.Role.ADMIN,
+                    is_active=True,
+                    is_agent=False,
+                )
+                .exclude(pk=target.pk)
+                .exists()
+            ):
+                raise ValidationError(
+                    {'role': 'Cannot demote the last remaining active admin.'}
+                )
+
+        changed_details: dict = {'target_user_id': target.id}
+        update_fields: list[str] = []
+
+        with transaction.atomic():
+            if 'rank' in validated and validated['rank'] != target.rank:
+                target.rank = validated['rank']
+                update_fields.append('rank')
+                changed_details['rank'] = target.rank
+            if new_role is not None and new_role != target.role:
+                target.role = new_role
+                update_fields.append('role')
+                changed_details['role'] = target.role
+            if update_fields:
+                target.save(update_fields=update_fields)
+
+            if 'team_id' in validated:
+                new_team = validated['team_id']
+                if new_team is None:
+                    TeamMembership.objects.filter(user=target).delete()
+                    changed_details['team_id'] = None
+                else:
+                    existing = TeamMembership.objects.filter(user=target).first()
+                    if existing is None:
+                        TeamMembership.objects.create(user=target, team=new_team)
+                    elif existing.team_id != new_team.id:
+                        existing.team = new_team
+                        existing.save(update_fields=['team'])
+                    changed_details['team_id'] = new_team.id
+
+            log_audit_event(
+                action=AuditLog.Action.USER_UPDATED,
+                request=request,
+                actor=request.user,
+                details=changed_details,
+            )
+
+        refreshed = _admin_users_queryset().get(pk=target.pk)
+        return Response(
+            AdminUserSerializer(refreshed).data,
+            status=status.HTTP_200_OK,
+        )

@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from accounts.models import User as AccountsUser
 from accounts.validators import (
     validate_task_ciphertext,
     validate_task_nonce,
@@ -22,13 +23,27 @@ class TeamMemberSerializer(serializers.ModelSerializer):
     id = serializers.IntegerField(source='user.id')
     username = serializers.CharField(source='user.username')
     email = serializers.EmailField(source='user.email')
-    public_key = serializers.CharField(source='user.public_key')
+    public_key = serializers.CharField(source='user.public_key', allow_null=True)
+    rank = serializers.IntegerField(source='user.rank')
+    user_role = serializers.CharField(source='user.role')
+    has_e2ee_keys = serializers.BooleanField(source='user.has_e2ee_keys')
     # `role` is the number (1 = owner, highest); `role_label` is what to show.
     role_label = serializers.CharField(source='get_role_display')
 
     class Meta:
         model = TeamMembership
-        fields = ('id', 'username', 'email', 'public_key', 'role', 'role_label', 'joined_at')
+        fields = (
+            'id',
+            'username',
+            'email',
+            'public_key',
+            'rank',
+            'user_role',
+            'has_e2ee_keys',
+            'role',
+            'role_label',
+            'joined_at',
+        )
         read_only_fields = fields
 
 
@@ -83,12 +98,33 @@ class TeamMemberAddSerializer(serializers.Serializer):
 
 
 class TaskUserSerializer(serializers.ModelSerializer):
-    """Someone a task refers to (owner, assignee, key wrapper), for names and avatars."""
+    """Someone a task refers to (owner, assignee, key wrapper, or delegate candidate)."""
+
+    team = serializers.SerializerMethodField()
+    has_e2ee_keys = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'image_url', 'public_key')
+        fields = (
+            'id',
+            'username',
+            'image_url',
+            'public_key',
+            'rank',
+            'role',
+            'team',
+            'has_e2ee_keys',
+        )
         read_only_fields = fields
+
+    def get_team(self, user) -> dict | None:
+        prefetched = getattr(user, 'prefetched_team_memberships', None)
+        if prefetched is not None:
+            membership = prefetched[0] if prefetched else None
+            team = membership.team if membership else None
+        else:
+            team = Team.of_user(user)
+        return {'id': team.id, 'name': team.name} if team else None
 
 
 class TaskAssignmentSerializer(serializers.ModelSerializer):
@@ -203,12 +239,23 @@ class TaskCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({'assignees': "You can't assign a task to yourself."})
         assignees = list(
             User.objects.filter(
-                id__in=assignee_ids, teams=team, is_active=True, is_agent=False
+                id__in=assignee_ids,
+                teams=team,
+                is_active=True,
+                is_agent=False,
+                role=AccountsUser.Role.USER,
+                must_change_password=False,
+                public_key__isnull=False,
             )
         )
         if len(assignees) != len(assignee_ids):
             raise serializers.ValidationError(
-                {'assignees': 'Everyone assigned must be an active member of the team.'}
+                {
+                    'assignees': (
+                        'Everyone assigned must be an active, activated standard user '
+                        'in your team with E2EE keys.'
+                    )
+                }
             )
 
         # Exactly one key per reader, and nobody else gets one.
@@ -261,23 +308,39 @@ class TaskUpdateSerializer(serializers.Serializer):
 
 class TaskDelegateSerializer(serializers.Serializer):
     """
-    `POST /task/delegate/`: hand my place on a task to one or more people.
-    `keys` holds the task key locked by me for each of them, exactly one each.
-    Who may be picked is checked by the view (see `DelegateCandidatesView`).
+    `POST /task/delegate/`: hand my place on a task to one or more people (or a team).
+    `keys` holds the task key locked by me for each target, exactly one each.
+    Rank & activation rules are enforced by the view (see `DelegateCandidatesView`).
     """
 
     task_id = serializers.IntegerField()
     user_ids = serializers.ListField(
-        child=serializers.IntegerField(), min_length=1, max_length=50
+        child=serializers.IntegerField(),
+        required=False,
+        default=list,
+        max_length=50,
     )
+    team_id = serializers.IntegerField(required=False, allow_null=True, default=None)
     keys = TaskKeyWriteSerializer(many=True)
 
     def validate(self, attrs):
         user_ids = attrs['user_ids']
+        team_id = attrs['team_id']
+        if not user_ids and team_id is None:
+            raise serializers.ValidationError(
+                {'user_ids': 'Select at least one person or a team to delegate to.'}
+            )
+        if user_ids and team_id is not None:
+            raise serializers.ValidationError(
+                {'team_id': 'Send either user_ids or team_id, not both.'}
+            )
         if len(set(user_ids)) != len(user_ids):
             raise serializers.ValidationError({'user_ids': 'Each person can be listed once.'})
+
         key_users = [key['user'] for key in attrs['keys']]
-        if len(set(key_users)) != len(key_users) or set(key_users) != set(user_ids):
+        if len(set(key_users)) != len(key_users):
+            raise serializers.ValidationError({'keys': 'Duplicate user in keys.'})
+        if user_ids and set(key_users) != set(user_ids):
             raise serializers.ValidationError(
                 {'keys': 'Send exactly one key for each person you delegate to.'}
             )

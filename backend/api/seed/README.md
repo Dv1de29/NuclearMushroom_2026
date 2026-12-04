@@ -1,28 +1,24 @@
 # Demo data
 
-`demo_seed.json` holds 15 users, 5 teams and 28 tasks. Task titles and
+`demo_seed.json` holds 18 users, 5 teams and 30 tasks. Task titles and
 descriptions are end-to-end encrypted (made with the app's own crypto), so
 the server and this file only have ciphertext. Log in from the app to read them.
 
 Every user's password is `DemoPass123!`; emails are `<name>@example.com`.
+All are standard users (`role=user`) with their keys already set. For an admin
+account, run `seed_admin`.
 
-| User | Teams (role: 1 owner, 2 team lead, 3–6 member 1–4) | Good for showing |
+Each user is in one team. `rank` is seniority (1 = most senior): a task can only
+be delegated to someone with a bigger rank number, so chains always go down.
+
+| Team (owner first) | Members and ranks | Good for showing |
 | --- | --- | --- |
-| alice | Platform (1), Design (3) | Owner of most Platform tasks; the TLS task's branching chain |
-| bob | Platform (2), QA Squad (1), Security (3) | Hands a task to a whole group (QA Squad) |
-| carol | Platform (3), QA Squad (2), Design (4) | Kept a task, then passed it on; a private task |
-| dave | Platform (3), QA Squad (3), Security (1) | Security owner; a task at the 3/3 delegation limit |
-| erin | Platform (4), Design (1) | Design owner; a task waiting for her review |
-| frank | Platform (4), Mobile (3) | Finished a task he kept for himself |
-| grace | Mobile (1) | Mobile owner; a completed chain |
-| heidi | Mobile (4) | End of a 2-delegation chain |
-| ivan | Design (2), Mobile (5) | Branches a task to two people at once |
-| judy | Design (3), Mobile (3) | Completed a task handed to her |
-| kevin | Security (2) | Created a task, kept it, then branched it |
-| laura | Platform (3), Security (3) | In many chains; an overdue task she created |
-| mike | Platform (6), QA Squad (5), Security (4) | Lowest role: the end of most chains, many notifications |
-| nina | Mobile (2) | Mobile team lead |
-| oscar | none | A new user in no team yet: add them to one |
+| Platform | alice 1, bob 4, laura 7, frank 10, mike 14 | The TLS task (handed to the QA Squad group); a task at the 3/3 limit; branches |
+| Security | dave 2, kevin 5, heidi 11 | A task handed to the Design team as a group, then passed back to heidi |
+| Design | erin 3, ivan 8, judy 13 | A task waiting for review; a private task |
+| Mobile | grace 3, nina 8, victor 12 | A task the QA Squad did as a group; a one-person chain |
+| QA Squad | carol 6, peggy 12, sybil 15 | Receives group hand-offs from other teams |
+| (none) | oscar 16 | A user in no team yet: add him to one as an admin |
 
 What the tasks cover:
 
@@ -30,9 +26,10 @@ What the tasks cover:
   overdue, due today, this week and in a few weeks (for the calendar).
 - **Chain shapes:** kept by the creator; one assignee; several assignees at once;
   linear chains of 1, 2 and 3 delegations; branching hand-offs (one person to two);
-  a hand-off to a group (QA Squad), then a group member passing their slot on.
-- **Rules:** a task at the 3/3 limit; every hand-off goes to the same role or a lower
-  one, and nobody gets a task twice (the generator refuses a story that breaks them).
+  hand-offs to another team as a group, then a group member passing their slot on.
+- **Rules:** a task at the 3/3 limit; every hand-off goes to a bigger rank number,
+  people are picked from the task's team, and nobody gets a task twice. The
+  generator refuses a story that breaks a rule, and `api/test_seed.py` checks them.
 - **Notifications:** assigned, review requested and completed (everyone in a finished
   chain is told). Ones from the last 36 hours are unread.
 - **Task log:** created, assigned, delegated, started, updated, review requested and

@@ -1,9 +1,11 @@
 export type LocalAuditAction =
   | 'REGISTER'
+  | 'ACCOUNT_ACTIVATED'
   | 'LOGIN_SUCCESS'
   | 'LOGIN_FAILED'
   | 'LOGOUT'
-  | 'KEY_DECRYPTED';
+  | 'KEY_DECRYPTED'
+  | 'PASSWORD_CHANGED';
 
 export type LocalAuditDetailValue = string | number | boolean | null;
 export type LocalAuditDetails = Record<string, LocalAuditDetailValue>;

@@ -5,137 +5,164 @@
     {
       "email": "alice@example.com",
       "username": "alice",
-      "role": "Engineering manager",
+      "rank": 1,
       "auth_secret": "rCZkNBR4j05bfDqxClJcjOHykw8+VBikgB5II8rg1Ww=",
-      "public_key": "haLkdNpP0vZE01HoNOP3/hzUvZZePjCHqiM+l9telC0=",
-      "encrypted_private_key": "YGzawIVQ8q5EeW+ONaeGrP468oKxeNMIh0CfCQ8wfZRPKm2zrHY+nV54BJAF9rR7",
-      "private_key_nonce": "AzXqaatcDzQxL+DNQjP9QJgx10jMeW6m"
-    },
-    {
-      "email": "bob@example.com",
-      "username": "bob",
-      "role": "Backend developer",
-      "auth_secret": "txeKBuzaQu1r6zPtab1sCcPmjgWtyup6aBOhlNNJdkk=",
-      "public_key": "Z7PidlA86i7R2sfMBcflyvJ9xIxZ67bnQGgCPtYrb0A=",
-      "encrypted_private_key": "YOgqVrzLjGogilVTFygmME/NxrGU9RgK+ltwqEoOI+GLppAVmYfM4/W+ctZa/x5/",
-      "private_key_nonce": "8NyBdhGdbwzUTNCuzjV0f659DIPwfFWd"
-    },
-    {
-      "email": "carol@example.com",
-      "username": "carol",
-      "role": "QA engineer",
-      "auth_secret": "Du+cemRnL1RTg9Hl1X6fsperiLX/Sl5kt1C6FAb1Y8Y=",
-      "public_key": "1p1Lq2+UJjvwXkFwepl1x7tkbBw7QzzYK8Np3KM/FkU=",
-      "encrypted_private_key": "dFnvoK5tRpJw4ihi4ljVMcq1Q/OE5W4k6PkofIi9b/KyrTbXe+MWcsr/HQ/EXcaB",
-      "private_key_nonce": "Xw/FNXhfYRfiTKDhtapaifBmlSUagw8E"
+      "public_key": "uwn9Sau2GI5BeC/+4L7i0IqEWy1tgmBafAV6vK9kJBM=",
+      "encrypted_private_key": "harcmIMVjQjezAwU5x6qTojiLGUD0x9x1XljJrKb369c2ExBn3WUjejsgZLz1wkY",
+      "private_key_nonce": "ChAHy3cwxhGS6bHvhZ2SEI5P0OI0EXnA"
     },
     {
       "email": "dave@example.com",
       "username": "dave",
-      "role": "Security engineer",
+      "rank": 2,
       "auth_secret": "naFNtyWO/k4bmNN/2qsLAfJd6GPRL9hkUtOXgY9Cdeg=",
-      "public_key": "2UhJ3EB8GX376WXDWiD711dOFB259YnPHeqH1wsDIBI=",
-      "encrypted_private_key": "A6dk0ibEwiGzKObpw9ibo3kspScnOMMi6Iqic+8CLLoH84ynQwwAlOtWa9GZW1o6",
-      "private_key_nonce": "Rr1XIXD0KT0O+Bt85w9X2r3N0ZKNj0sE"
+      "public_key": "Ngz4KQfvy7Pv7MbTN7SU/9RkEsVs6sIKpN3PnhAXgAE=",
+      "encrypted_private_key": "n9+aWMhhUJZ6MvokNFABobxyhC2CeWVoJTPB9AwBuTXB4bT489nPijszPo7KXOeC",
+      "private_key_nonce": "5biVQk3yw3yVyquXxOze3rIq1JRGlC3Q"
     },
     {
       "email": "erin@example.com",
       "username": "erin",
-      "role": "Product designer",
+      "rank": 3,
       "auth_secret": "oDHWu0quFeqNVGdcrzJeKElts52P+QDsEdhqSbIAXx8=",
-      "public_key": "yfHvcFYtiaYnLWbVfclcrsnp2339YyDY9PQCSmLTFRE=",
-      "encrypted_private_key": "bg+zHKMgUbxP0ZtuvI40QmmI0gW4iGMtv45r/hZ1wu7qpbU8Ik7UzYXUhKD17Rid",
-      "private_key_nonce": "PucLYu9TZFwr3fDFNgLpTDNC1oqLHAaB"
-    },
-    {
-      "email": "frank@example.com",
-      "username": "frank",
-      "role": "Mobile developer",
-      "auth_secret": "vmWBWc3jvM8K279LdMyCzPj0arhTlpaNvLGERum3In4=",
-      "public_key": "cjDhDGtnPAMxv+qpT4b7nmSxsVDfQqUHshZ/iXlW2HE=",
-      "encrypted_private_key": "By4KFE0wgh5rdnJ0tlSpF1V8uNi9nZm+c+8Kbo9yRp18A6umxFs3Hf4wmlAjur2L",
-      "private_key_nonce": "csSFgDW+09ZlRZ90u3emQgOq8a6XH8FE"
+      "public_key": "vvTQFdM07bjEWpG4QU0PeEHXgNHJqeFfL+EhbxZozgg=",
+      "encrypted_private_key": "JVly5ncHjvD+GUJL+i9tday4e5i7XNU5zpvUUGPdupqwuE1h1/CbXjCJNFuUm8nW",
+      "private_key_nonce": "B0pRbDmNsv6ih6/kK/QUEe3S4Bn+9zxS"
     },
     {
       "email": "grace@example.com",
       "username": "grace",
-      "role": "Mobile lead",
+      "rank": 3,
       "auth_secret": "NQ6y70i9xBqyZXAAovuX4d1PO/GjToyzJ4gkFJI04bQ=",
-      "public_key": "JD5zhzPPn/Ccqod49808/v/dWXnbsUYjR4V2WAZIdmA=",
-      "encrypted_private_key": "jRQ2wa71ELGU3OmLXg5TGUbkRPGScVNMzDCCl0xOBFeQ4xlx6fh3Frae04m6jyrm",
-      "private_key_nonce": "mDEWIrYJlgdEJndtyT0IXcU+Top6hhXY"
+      "public_key": "hoA8XFBfe2RsLD1//7JDyD5yHEco43cvRzfweBf7Ygc=",
+      "encrypted_private_key": "BpRMAP2s8FLzmSldAbvQ1/e7CfhHHXR4iXwKfdqJS1PKY+tMkWsoCBqhelMFb/ft",
+      "private_key_nonce": "1gxAasSZnwcr7GQ+wVPfjFKKrh0K2teF"
     },
     {
-      "email": "heidi@example.com",
-      "username": "heidi",
-      "role": "Test automation engineer",
-      "auth_secret": "+nBM78y1GhKjGmAVgDpgobSbc2OqATBD05uGYx6amCY=",
-      "public_key": "Xe56pn4KzVGRN0sL9MIus96N2ecs9l7ORJZWMVt6zVk=",
-      "encrypted_private_key": "sdA2Ez6ESyAh87NSFmtggXGoY4ew/5IBzEl07dvOKfaD2rijNgNrrlMDg9sQwume",
-      "private_key_nonce": "nhS3sBt+LHqEbobWFik6Q8NVsJZnd0VR"
-    },
-    {
-      "email": "ivan@example.com",
-      "username": "ivan",
-      "role": "UX researcher",
-      "auth_secret": "8E+Tevd+oP7k3G6FTBbble4wzsxdBb8uJ+y34UMPJlE=",
-      "public_key": "Q+cixsFLBUta/qbtxwvozZIqEAeeJKbaqkW2fVOEum4=",
-      "encrypted_private_key": "wrS+Ud3cE99vT51Xr/LpcICibMiWthyRx+2sZjamFq57BK46aYol3jsHiiaSRfD6",
-      "private_key_nonce": "Bo1aj5WkfYRtH7dGNMt35TeoVAP0E395"
-    },
-    {
-      "email": "judy@example.com",
-      "username": "judy",
-      "role": "UI designer",
-      "auth_secret": "pv7us3hNfncE0gjTkJLZn5uAaOOmg0jul8MuotflQgM=",
-      "public_key": "VUCnbxuD+q93rCqdWw6+S06C41EI/FEKlOhDgZ8JfG4=",
-      "encrypted_private_key": "4HZgFNfN3/tEYpKXV3nIpeIr6JG9P+EUKObeLYhgrytui4cXyvyCOKMnpODmlP9I",
-      "private_key_nonce": "4CqUA//oSZHOVxxaK/GHu/BR9/08YCet"
+      "email": "bob@example.com",
+      "username": "bob",
+      "rank": 4,
+      "auth_secret": "txeKBuzaQu1r6zPtab1sCcPmjgWtyup6aBOhlNNJdkk=",
+      "public_key": "HCbWF3QhIW8rXFDwp9F1tF78e3eMn4ltPeVzdtnV+BI=",
+      "encrypted_private_key": "YEH7pbie0OwtxMJAuXMc7Es3Tz4wFJOZi7oIcJ2gVoXzZIKoETD8wHeSejBlU65z",
+      "private_key_nonce": "gDtWVa5OtUqjXJdmZRagmZFTbu6UjEeF"
     },
     {
       "email": "kevin@example.com",
       "username": "kevin",
-      "role": "Cryptography engineer",
+      "rank": 5,
       "auth_secret": "w86tFNWzhQwafLb8Hpk/tp6Yc0f7B5DMyZsv3IXLnkU=",
-      "public_key": "kqN6k2TyBlsc3IFmSi8aTt60l3ZGGsdpYToZOVkXNBA=",
-      "encrypted_private_key": "kmHD1YpbxLxJ/HPyo1EkiVtOMQxY8MlyisVapcpahsgfBZgcJzEZKZ6COz5kaHCb",
-      "private_key_nonce": "mnSH+vcIy+U1SkbJzkE1CjdRuptCvmb2"
+      "public_key": "otVsDJfLtHabC5o0WLFxtXjUt7j1QK0stT9kybfN7T0=",
+      "encrypted_private_key": "sKtzYRorDk5RVyU17nBNxgXA+2lfysXqkUo13kh9bSs2YsOAq1H1Or4EjNuDcySQ",
+      "private_key_nonce": "yaoyVjhLnp6Gu65hIBWkx6+PE72jxGw1"
+    },
+    {
+      "email": "carol@example.com",
+      "username": "carol",
+      "rank": 6,
+      "auth_secret": "Du+cemRnL1RTg9Hl1X6fsperiLX/Sl5kt1C6FAb1Y8Y=",
+      "public_key": "d4PBScwkxsTwjU8M/jrnEgtRWSFXXbJSwNfi7+h4vCY=",
+      "encrypted_private_key": "wMI5TICKqmcWzz1gu1i276pPns7ID4Rr+nykf1hdPP3VHayoy9+mn30CHkG7mVZ3",
+      "private_key_nonce": "ONWjlL7uS4bR0N6irqOEZseSTM1seV/w"
     },
     {
       "email": "laura@example.com",
       "username": "laura",
-      "role": "DevOps engineer",
+      "rank": 7,
       "auth_secret": "gumPFbQtQc+Dg7DCEz7SsDGCFk9R5MDhnf45vxd1IRI=",
-      "public_key": "hpgW9TWvt2f7WBmpoJt+eblfwXcVhX6WUJT68gEvcyQ=",
-      "encrypted_private_key": "KIGuHGEac71h5zzBRU0UhfuYk6+SlUQBL+ynN1+Mv4XwB4KmxP2JYeCpZKB7gspY",
-      "private_key_nonce": "CUoDJYDMyLdCqhJhJOUVhspoX01rbeRz"
+      "public_key": "/+nEisGwRvnB/uY8wSbgxHNxwcKrWbGjaF/e03NeCho=",
+      "encrypted_private_key": "uprTG6FBTc2V06HbpSDp/hUN6SFRZ8CTOjx2o9bU8PJWwIY8k6r+ajOMXXJJeoJe",
+      "private_key_nonce": "oBmaETZa2VfbS3QOtAQ6bEZfo6gvixI3"
     },
     {
-      "email": "mike@example.com",
-      "username": "mike",
-      "role": "Junior developer",
-      "auth_secret": "cM5TkVTJHZFCHFopgd5Q95zts22GT4wvVMVTlG/Ezyw=",
-      "public_key": "rzvuGOhLrdEFhLbHxKpJZ84zmZdsAeRYDOWJzYs3rDs=",
-      "encrypted_private_key": "qO61pYk9FeE7hl1ogKVyfTcLGnE+Rp33f4k3cZpdDNeumzvkuFL+zQooeGEvICFB",
-      "private_key_nonce": "ub9dUXpA6BIYIj62/fhrL+0nkoFPanFO"
+      "email": "ivan@example.com",
+      "username": "ivan",
+      "rank": 8,
+      "auth_secret": "8E+Tevd+oP7k3G6FTBbble4wzsxdBb8uJ+y34UMPJlE=",
+      "public_key": "+/MIQi8FNIZ2lrioJUiUZN7XUkGpfcl7bRdUiuSaG0w=",
+      "encrypted_private_key": "lRJR0UqP/oJqskE6c+LDloAL5q7xVKTA7xYrW5rBNq9xG/4slKHKXs+XAwXLB9uL",
+      "private_key_nonce": "umZZc0lUxJkNLZ3E0GMGux6Kfu0hN8cM"
     },
     {
       "email": "nina@example.com",
       "username": "nina",
-      "role": "Android developer",
+      "rank": 8,
       "auth_secret": "DhiGVRW12NhkbfR90sJaqGaJ+51ULKeahyxQwHHXJz4=",
-      "public_key": "SrZ60UlPBy2c26zOs66n7ZWNmmz6nbZHHeJN5LpQJ00=",
-      "encrypted_private_key": "8bmEOAzpaYM7xdjvTCQ97rHa/i6Af4zg2Xl6ULyTEnXa9plJV1NNJAahS8skRWlp",
-      "private_key_nonce": "sdgsTwtQO7fCJoOCxq5cYBeFDbGZFEty"
+      "public_key": "R8PLeytTOxQbYmLSL43K7XPRLIWeomGPT3lM+atXlj8=",
+      "encrypted_private_key": "wI8CiB7e+z5aADcXLKgJghJYw+3TZjNdTzSDQJzn9jY1EqqWOfWCAtvl8l1S5OAD",
+      "private_key_nonce": "X+1wy2hYm5J+fGw0DVrIO4D/7TN04ZXB"
+    },
+    {
+      "email": "frank@example.com",
+      "username": "frank",
+      "rank": 10,
+      "auth_secret": "vmWBWc3jvM8K279LdMyCzPj0arhTlpaNvLGERum3In4=",
+      "public_key": "G98dT7rUODaomUNMYL8Ykf6gm/i7N9157S/R4usYlQI=",
+      "encrypted_private_key": "v9brcNu+c+b0eqQEukTmwES/nARxxreSCy8G7613sc/R8z8qMfo32k85ERX8yCwF",
+      "private_key_nonce": "rWcrop3kojlaT1433J0jppDt59xnej3Y"
+    },
+    {
+      "email": "heidi@example.com",
+      "username": "heidi",
+      "rank": 11,
+      "auth_secret": "+nBM78y1GhKjGmAVgDpgobSbc2OqATBD05uGYx6amCY=",
+      "public_key": "ZgiBcBWMaG04p7ZVAX6nC4gkQ75xvcF/zcPbdEVC7zE=",
+      "encrypted_private_key": "6PKfjjn5IVUFYkFT7hw2ZEVlVayMpyGXC9b367WR+OSvGkzTyrZfx57Wba5TEjx5",
+      "private_key_nonce": "tbpO8AfKv0U9W5dxMAq02LIMuKBnCs64"
+    },
+    {
+      "email": "peggy@example.com",
+      "username": "peggy",
+      "rank": 12,
+      "auth_secret": "1gESeZk072atkRyqY/98QISwX+k1XVYCMeKVZXEfMm8=",
+      "public_key": "qVu901El8ZnUDlx+qFUbsBFk6xfIXg3fkVvQoMsMZjg=",
+      "encrypted_private_key": "8hVATjAbotIN7mWCnQ+WhSsoscwqk+ZXE1uwHvzjgW2RHyw5BLu2Yc8KnQYMrESO",
+      "private_key_nonce": "Y8xlhukdQxQ+2oD0kSxnltBRHvxCEfnp"
+    },
+    {
+      "email": "victor@example.com",
+      "username": "victor",
+      "rank": 12,
+      "auth_secret": "Uk2Q8nBOxzTrjPUXNJ31SBOJlfM42OYQ/CWF/nRaI08=",
+      "public_key": "KOyDdSt5JsWFisNFkNoBjOdcWtwkR3lXaiMIZCIxmzE=",
+      "encrypted_private_key": "BZqGoDN0G77Rkhzn34P0E9c9arxmdzPZLK0tBcqBN48NtFUS17Xwhm5damy7HoeT",
+      "private_key_nonce": "MtHS5GzqU+4HQdZUWi+h5W/k8j06ZQp6"
+    },
+    {
+      "email": "judy@example.com",
+      "username": "judy",
+      "rank": 13,
+      "auth_secret": "pv7us3hNfncE0gjTkJLZn5uAaOOmg0jul8MuotflQgM=",
+      "public_key": "3z7gTFWGjwugTBPvxx2Mug1A0qg5WKYEHqQvRbiM9xU=",
+      "encrypted_private_key": "bkttd8r8+230N3FKYHDmJkZxVAQ1xPlc0q/MObX8umkfUBRSHXP75H/XUp5aA7Rv",
+      "private_key_nonce": "dTm6U9iHDq8NqXwQLIN4CuCcU9xRT1on"
+    },
+    {
+      "email": "mike@example.com",
+      "username": "mike",
+      "rank": 14,
+      "auth_secret": "cM5TkVTJHZFCHFopgd5Q95zts22GT4wvVMVTlG/Ezyw=",
+      "public_key": "XKYq/FgHuDtrqryg7zpDNxNpKY1FGwr9aceIc37W6Wg=",
+      "encrypted_private_key": "f7qc2vxKm4n2XyAHpTnevoG6DabxoZMlbn36p7BJjsFhaTT7RmGS82gHB1wG4mT0",
+      "private_key_nonce": "frPMDQ86v8VbT660OhJYzBGKRWbZIC3H"
+    },
+    {
+      "email": "sybil@example.com",
+      "username": "sybil",
+      "rank": 15,
+      "auth_secret": "CGWYfWeIz3aL2CxxFDnlYoLBtxCTMmK3wklXLrn+stI=",
+      "public_key": "CDc8FonvqHYpwGDFekWSBRxoYFuLblp1nbD2DuEUiA0=",
+      "encrypted_private_key": "0mYJI1wjQlEVQQ3c/Ytnwg6O/QPxFjHmEc5AqlzxdgDEKV/hJYLi5G3742Cki5O7",
+      "private_key_nonce": "tuwVHhcaPsqMYVIiAbQecJk5V7pJ7nnI"
     },
     {
       "email": "oscar@example.com",
       "username": "oscar",
-      "role": "New hire",
+      "rank": 16,
       "auth_secret": "Q+DdKRjEIo3GMM+rPQZ+3QduIYVVJzAcz0OQFB47itA=",
-      "public_key": "rCgJx4eCsTu/SgF0MHYaR1sNGHV4jsYY9XEqma6m/BE=",
-      "encrypted_private_key": "UVYmd5H8qYMIMul13/owaUkQyILMyjbDBy9qX4edueEf3dv8IZhOGhMbKUHpwAqB",
-      "private_key_nonce": "5SAkoJhYs1jo0IaFArltToSuIU8quhwy"
+      "public_key": "7vDf5uX6/mWAK1GQAeqxcdez4Q2InlCPCXP7arCBWzo=",
+      "encrypted_private_key": "sb1vPbcU3gWo82+PvnyktVNrR0sKUOBRDvkBHR/IfYmhXRmzrQAJfw6Kq/i9fjcG",
+      "private_key_nonce": "kI4ccTPC2NNoiajn4v3WzgfDfsqSTJLd"
     }
   ],
   "teams": [
@@ -152,42 +179,26 @@
           "role": 3
         },
         {
-          "user": "carol",
-          "role": 3
-        },
-        {
-          "user": "dave",
-          "role": 3
-        },
-        {
           "user": "frank",
           "role": 4
         },
         {
-          "user": "erin",
-          "role": 4
-        },
-        {
           "user": "mike",
-          "role": 6
+          "role": 5
         }
       ]
     },
     {
-      "name": "QA Squad",
-      "owner": "bob",
+      "name": "Security",
+      "owner": "dave",
       "members": [
         {
-          "user": "carol",
+          "user": "kevin",
           "role": 2
         },
         {
-          "user": "dave",
+          "user": "heidi",
           "role": 3
-        },
-        {
-          "user": "mike",
-          "role": 5
         }
       ]
     },
@@ -202,36 +213,6 @@
         {
           "user": "judy",
           "role": 3
-        },
-        {
-          "user": "alice",
-          "role": 3
-        },
-        {
-          "user": "carol",
-          "role": 4
-        }
-      ]
-    },
-    {
-      "name": "Security",
-      "owner": "dave",
-      "members": [
-        {
-          "user": "kevin",
-          "role": 2
-        },
-        {
-          "user": "laura",
-          "role": 3
-        },
-        {
-          "user": "bob",
-          "role": 3
-        },
-        {
-          "user": "mike",
-          "role": 4
         }
       ]
     },
@@ -244,20 +225,22 @@
           "role": 2
         },
         {
-          "user": "frank",
+          "user": "victor",
           "role": 3
+        }
+      ]
+    },
+    {
+      "name": "QA Squad",
+      "owner": "carol",
+      "members": [
+        {
+          "user": "peggy",
+          "role": 2
         },
         {
-          "user": "judy",
+          "user": "sybil",
           "role": 3
-        },
-        {
-          "user": "heidi",
-          "role": 4
-        },
-        {
-          "user": "ivan",
-          "role": 5
         }
       ]
     }
@@ -266,8 +249,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "LwqPPz5jy5k/XeOlr56nR7XpBCmtffcmhFQd+SDyneh0pfH1ov/kqMlMqn7FJMUZNXSVrW4eGaFYf4oadYNrPJ2AE1KPczXpz2UzbEQ57//j/OSkx06RVEbSr8Zh+mgGyLosx4qoYLwd9GZsbi4ZMStENW4OosVfMSuNnKqnMmRuXrBcKNd8I1UQnpHgb5OWCukToryPRaift4vMTw7g7PJDEzpMCoTf",
-      "nonce": "HH0UdI2oeMV54xTCRxrCUFEdWGoGaeND",
+      "ciphertext": "WvFyh73HRtSQFFsxcVrFu7zaL+5LUqZYS3Wtdte6kFul4s7eSKNQE6XH87KRBP84KHLaN67r4dOMGoOhqNAxNsIxkvHdCgYgOrsLz76Z3AX8HC+zW2ILwn96A2p1hwt2NJ3bDx1kTM7MJnB7INB1yTl4pGvx/BM8JbP/H7kV1Ccvmi8e8d4k+95aZr5+qt0TWc1DDwBgQCXas724B4ef6MQFk1zPkDlg",
+      "nonce": "cUzdSk2qalM6W5/sRQpA2bnxJRS0NTb5",
       "start_offset_days": -2,
       "end_offset_days": 3,
       "priority": "high",
@@ -280,38 +263,38 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "WKdDKfKI9jH2u0Q9MPbkXI8i/f25M2VS3cWOQOGl3wAo9AhkAuftH7aWcrA4ym/m",
-          "key_nonce": "HCjg5KAWBg77/WQcQaxQB8pLfvVj5mjo"
+          "encrypted_key": "mWQhG/223ML//bcaIgcNGRuTUFS4jE3qU99hQ4hpguakqVhQHgI+kh99mTme9nLc",
+          "key_nonce": "kudOtY5VQWwfSs0CNcD3TrUwC/qLSkqD"
         },
         {
           "user": "bob",
           "wrapped_by": "alice",
-          "encrypted_key": "zrBeVwABddi1HmrqjZV2iYH0+Lzpxm/Iv9CRQ7dOyfTGZkNI/tFD4n9KUrEh0YSw",
-          "key_nonce": "+DeQlfnfEi1eQlSD0+/AQ00CpaLd/sml"
+          "encrypted_key": "984Prx+91HIr4S/0bUyrcNYlUe7T1BqvP6N++CrvAWM+RU+31adtvtSL+ecUo4g7",
+          "key_nonce": "ybLlBxgGiHC5vKZEarAtb5+/bkJyFvFl"
         },
         {
           "user": "carol",
           "wrapped_by": "bob",
-          "encrypted_key": "yN8oYc/ToN6bxKq2iqh7gcpIdO2dnPace8Ihar14t74UAsOnJQaucWqz1Z3dKeLk",
-          "key_nonce": "B4Ebt8jb6TBzLIRRR7wRdPCqjtC6U0Q3"
+          "encrypted_key": "RoBuD4cpMbxjsw8uYEyFmAfzbaG/1VAb6moLW7wW4CcnhNLFq9gUbLfmPmYcW7gU",
+          "key_nonce": "1dEI2IjsG47u20J6d5setnFjmd6EK3hv"
         },
         {
-          "user": "dave",
+          "user": "peggy",
           "wrapped_by": "bob",
-          "encrypted_key": "vPJ8yEC4BT0MKoP1fmXzsmvkWWhOryO0FFQZYimHBOMRr8kpjTBFeaTiit5rVlvO",
-          "key_nonce": "OjEpBELMZOxlMGmt4o7N6bCoIvIWp0DP"
+          "encrypted_key": "XaVsYapWGCMlVBHmm8uVG5ZmDxgf7oJLFbglmpTn1+600hlUrZe7Gpeh7tqTjoRf",
+          "key_nonce": "DQkaCVdMGL46ZwAmmV890b0q1yVk9x9Y"
         },
         {
-          "user": "mike",
+          "user": "sybil",
           "wrapped_by": "bob",
-          "encrypted_key": "HZqulz/XzxXon644Nh/3NyfpbmYa1wYdT46hYMrtqFv2Mu+bsGAIPSzgcugqxC/Y",
-          "key_nonce": "HjLFB9kfgIzGeKEvTDTsvswg9nj8kQmW"
+          "encrypted_key": "vwPrDA1uv8MPA4zmJXeA8HDz8Em0MK0tedc5k/67/ddB/7dfH/jddMdLO8t4gN06",
+          "key_nonce": "JZrpzlC74Bqx8IVAo8laV9o92S/cNJ8T"
         },
         {
-          "user": "erin",
+          "user": "laura",
           "wrapped_by": "carol",
-          "encrypted_key": "Tqm24iDPLXN6RHCYTnxiWGIGpyQzTKRnWDLo1HRk8znfUzha5JEqPwnqntPRhhnC",
-          "key_nonce": "bLZIZWZI9ZfSc6nQwXuWBconiva4UIF9"
+          "encrypted_key": "0CwG4z7i0pMFmWc4S/lZW+hYGd7J6zg4Kc4D70tAk/ih6yIsZXVX/Zi1qt6V836P",
+          "key_nonce": "mHfYtu3GZOxlSnarTUSHHTexsGKzleMD"
         }
       ],
       "assignments": [
@@ -333,7 +316,7 @@
         },
         {
           "assigned_by": "bob",
-          "assignee": "dave",
+          "assignee": "peggy",
           "parent": 0,
           "via_team": "QA Squad",
           "state": "working",
@@ -341,7 +324,7 @@
         },
         {
           "assigned_by": "bob",
-          "assignee": "mike",
+          "assignee": "sybil",
           "parent": 0,
           "via_team": "QA Squad",
           "state": "working",
@@ -349,7 +332,7 @@
         },
         {
           "assigned_by": "carol",
-          "assignee": "erin",
+          "assignee": "laura",
           "parent": 1,
           "via_team": "QA Squad",
           "state": "working",
@@ -383,7 +366,7 @@
         {
           "actor": "bob",
           "event": "delegated",
-          "target_user": "dave",
+          "target_user": "peggy",
           "details": {
             "via_team": "QA Squad"
           },
@@ -392,7 +375,7 @@
         {
           "actor": "bob",
           "event": "delegated",
-          "target_user": "mike",
+          "target_user": "sybil",
           "details": {
             "via_team": "QA Squad"
           },
@@ -401,14 +384,14 @@
         {
           "actor": "carol",
           "event": "delegated",
-          "target_user": "erin",
+          "target_user": "laura",
           "details": {
             "via_team": "QA Squad"
           },
           "at_hours": -19.88
         },
         {
-          "actor": "dave",
+          "actor": "peggy",
           "event": "started",
           "target_user": null,
           "details": {},
@@ -431,21 +414,21 @@
           "is_read": true
         },
         {
-          "user": "dave",
+          "user": "peggy",
           "type": "assigned",
           "actor": "bob",
           "at_hours": -39.25,
           "is_read": true
         },
         {
-          "user": "mike",
+          "user": "sybil",
           "type": "assigned",
           "actor": "bob",
           "at_hours": -39.25,
           "is_read": true
         },
         {
-          "user": "erin",
+          "user": "laura",
           "type": "assigned",
           "actor": "carol",
           "at_hours": -19.88,
@@ -456,8 +439,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "MC52d87DrjA3JhBKLBnRt+/CAh9XBqcjZDMuI6O8u2rw2F6RDAQXigojOdqh3xL5PGWnAbij+C32z3+AMtqSBWbdVB9Kvy4072zm4lWaxIou8xCbBXlVX+cGFsFHPkdu8h5K6LCmbPlxw1lZqYJ8/NooiwyaEQcLigTmNnOEPINroB6j+Zdl03jOtKXq9CmGC9iRdAX4NG5+94U=",
-      "nonce": "f9R42HIKkTMdcqqEnsHKEYGr1qYWBmaz",
+      "ciphertext": "JacBCZTiCjS16nzYJ5Uqg50MCvZhGh96a6D8nszU/SRXExBdbNwct4IWTNzBaig9xN2drYu6GFX53NVDldOEL8vdp0zQSmA1InaNVq2cP01UGmExgU7e7/GEwlE3UgahgdVLwI28IXrzkgQl+DLNOdxLxPKaWFKeQOrdLknKYE+Jp1DC19lBdbKZJQXCHwnnfwecvva9TQEeNfs=",
+      "nonce": "g38e0fPno8OYxR34gMYPChAPHov0Fvf6",
       "start_offset_days": -1,
       "end_offset_days": 1,
       "priority": "high",
@@ -470,32 +453,32 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "AGKntciaBGHgNldpgISufR75oaBxD2GwfuiXYi+t84wRM5GQYJYNt2jJwKhy3Tf4",
-          "key_nonce": "F087S/u9YuyyBnjDSDjxnyEegOmZnGf3"
+          "encrypted_key": "h9dtKlXKGFyMIipKLr1qKSbEXaQ644K+2ROu0Cu7KWdyhAwBJpAuNaQMAuZLlW/5",
+          "key_nonce": "GiV3JKHx+fMqwny142dVE5AzGQfFGMnZ"
         },
         {
           "user": "bob",
           "wrapped_by": "alice",
-          "encrypted_key": "Sy0M7hlvWxVa8DIFtSxdRSWjI8bKcozpd8pt4l1PbarDf27G7Sl2dJkDTpuj6we9",
-          "key_nonce": "AhVqMyuW2F05flrTlt/+/AzFh2H+RcSk"
+          "encrypted_key": "4YinY5DPMv3LUI/Nf2gY/waHPWKQ3jQmzu0TToRhU63UvU7o/8jAljKsjS4kYSdr",
+          "key_nonce": "Jl/0iL27ZE02WSZsdQakv7jHninyBOfN"
         },
         {
           "user": "laura",
           "wrapped_by": "bob",
-          "encrypted_key": "3jUUUseKw8QE20LDaoKomR60PHzM7eh1AIw7BeRIORafpUiPuW9dJrEWt30Jtrmu",
-          "key_nonce": "oYNMnwVm32U/PVX+WWbwHZ/vGiTQiHfG"
+          "encrypted_key": "/0EPWSuPDU/OyTosFOYcpwrU4Y2RsaS5EsCY9XjqphiaTMr+ru09wFB88uKUCCPQ",
+          "key_nonce": "XMbKEZutVpZ7FEaU1/+Sv62Bti9rBBq8"
         },
         {
-          "user": "erin",
+          "user": "frank",
           "wrapped_by": "bob",
-          "encrypted_key": "lC88Y4kZ0EyMHTt6qOVYT8362Uv+mj/TPUcl6W1r4oi5dKpmnuqqDUbReh/4tp35",
-          "key_nonce": "gnnjVPNog1aH5NVv3Q5MG3/1YSwP8XHp"
+          "encrypted_key": "FZB60zoe3j5+D/LBTCs4bZolClDanU1Q7x5ZGxQK6VhHDPrfo3sQsnPEAYTcUVAP",
+          "key_nonce": "9rCt/BoPItLtmXAZf8bP2wG/ksSxhhJB"
         },
         {
           "user": "mike",
-          "wrapped_by": "erin",
-          "encrypted_key": "zHoeVqEs59AitccxmsUdaEUJgiIpiNtddVYGaegT9APYGDYTdDLr2DZlOFlxzBu+",
-          "key_nonce": "IzahTW+Fyxljf8rqBISMIhbG5XgojrWu"
+          "wrapped_by": "frank",
+          "encrypted_key": "ti8EPmRgwwwXoLFB3vgxzndDrWXQ33Y92VV4nh347/3dESQS2gy/XIqlU+Q1H+1X",
+          "key_nonce": "IFY9NHhWtl7BIC3V4VLozTUnr6lLxPWC"
         }
       ],
       "assignments": [
@@ -517,14 +500,14 @@
         },
         {
           "assigned_by": "bob",
-          "assignee": "erin",
+          "assignee": "frank",
           "parent": 0,
           "via_team": null,
           "state": "delegated",
           "at_hours": -32.6
         },
         {
-          "assigned_by": "erin",
+          "assigned_by": "frank",
           "assignee": "mike",
           "parent": 2,
           "via_team": null,
@@ -557,12 +540,12 @@
         {
           "actor": "bob",
           "event": "delegated",
-          "target_user": "erin",
+          "target_user": "frank",
           "details": {},
           "at_hours": -32.6
         },
         {
-          "actor": "erin",
+          "actor": "frank",
           "event": "delegated",
           "target_user": "mike",
           "details": {},
@@ -603,7 +586,7 @@
           "is_read": false
         },
         {
-          "user": "erin",
+          "user": "frank",
           "type": "assigned",
           "actor": "bob",
           "at_hours": -32.6,
@@ -612,7 +595,7 @@
         {
           "user": "mike",
           "type": "assigned",
-          "actor": "erin",
+          "actor": "frank",
           "at_hours": -21.9,
           "is_read": false
         }
@@ -620,14 +603,168 @@
     },
     {
       "team": "Platform",
+      "created_by": "alice",
+      "ciphertext": "hPABGGSEkTBTYYl3PbByV/0JgIPhosS77NY0WHNlNJr7YTNGFQMX/QWlNq5nOOLhwlzxwPqT1iEGvHe3mBTyqT8XvTXvTTrdTFU9HafhEI7uALWEGMARxX0/YTYyFwCvzAPy7KV9sm4K5+DVc8RjNtQCu6KQTB95kN4J0C8s/NNT8CA+nBHCVs02zSVFQzehvuyK",
+      "nonce": "hfIh8+akQCPEpUwo4L7M5D6GAG1ea/qX",
+      "start_offset_days": -1,
+      "end_offset_days": 4,
+      "priority": "high",
+      "status": "in-progress",
+      "completed_by": null,
+      "completed_at_hours": null,
+      "created_at_hours": -54,
+      "delegation_count": 3,
+      "keys": [
+        {
+          "user": "alice",
+          "wrapped_by": "alice",
+          "encrypted_key": "bfpxOyqOmJJKzTv4G/cROzheX+bKVIYjXNVPDnRkNFIO+zlk7+rAO3u1syto0l9w",
+          "key_nonce": "AlMbtmiUvtqHX5sTEE9JCbUdAnVAttPa"
+        },
+        {
+          "user": "bob",
+          "wrapped_by": "alice",
+          "encrypted_key": "00LlIyLOWFnWw7o5CQkFQBqxZ4YJp9UEbWQMtilKUAVrcHpvFGFKKg4GRxF67XaV",
+          "key_nonce": "qW/hVZy9Ej565Z5PXIOQp2Y3EUrrRWhT"
+        },
+        {
+          "user": "laura",
+          "wrapped_by": "bob",
+          "encrypted_key": "GrToB/FmpeBH5hXBV0+pcNKI0QM4jB4aoagzFQNScfrFOHDreJOZK4C2LxOHctxe",
+          "key_nonce": "arPYbVfhgEmbbfnM0MyngxvJKzdzp62q"
+        },
+        {
+          "user": "frank",
+          "wrapped_by": "laura",
+          "encrypted_key": "f0yuW/UVDE7QYcvpgIY+HPGJruNL5SMuSKId2fvtVByS45re4LX7JGzDXbn1zrLw",
+          "key_nonce": "bn728CtZDTSDUVAfS/BmyWgq10Bn9rZ0"
+        },
+        {
+          "user": "mike",
+          "wrapped_by": "frank",
+          "encrypted_key": "xBRm7wxDP48TphoGL+ErWCkz5+EGI1ZBDtND5Vq5LBKLDluESGGdmJkhglMvoyk3",
+          "key_nonce": "8pXyYyiMGmB2E8RMkt0mKUCslTNYZapw"
+        }
+      ],
+      "assignments": [
+        {
+          "assigned_by": "alice",
+          "assignee": "bob",
+          "parent": null,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -43.3
+        },
+        {
+          "assigned_by": "bob",
+          "assignee": "laura",
+          "parent": 0,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -32.6
+        },
+        {
+          "assigned_by": "laura",
+          "assignee": "frank",
+          "parent": 1,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -21.9
+        },
+        {
+          "assigned_by": "frank",
+          "assignee": "mike",
+          "parent": 2,
+          "via_team": null,
+          "state": "working",
+          "at_hours": -11.2
+        }
+      ],
+      "logs": [
+        {
+          "actor": "alice",
+          "event": "created",
+          "target_user": null,
+          "details": {},
+          "at_hours": -54
+        },
+        {
+          "actor": "alice",
+          "event": "assigned",
+          "target_user": "bob",
+          "details": {},
+          "at_hours": -43.3
+        },
+        {
+          "actor": "bob",
+          "event": "delegated",
+          "target_user": "laura",
+          "details": {},
+          "at_hours": -32.6
+        },
+        {
+          "actor": "laura",
+          "event": "delegated",
+          "target_user": "frank",
+          "details": {},
+          "at_hours": -21.9
+        },
+        {
+          "actor": "frank",
+          "event": "delegated",
+          "target_user": "mike",
+          "details": {},
+          "at_hours": -11.2
+        },
+        {
+          "actor": "mike",
+          "event": "started",
+          "target_user": null,
+          "details": {},
+          "at_hours": -0.5
+        }
+      ],
+      "notifications": [
+        {
+          "user": "bob",
+          "type": "assigned",
+          "actor": "alice",
+          "at_hours": -43.3,
+          "is_read": true
+        },
+        {
+          "user": "laura",
+          "type": "assigned",
+          "actor": "bob",
+          "at_hours": -32.6,
+          "is_read": false
+        },
+        {
+          "user": "frank",
+          "type": "assigned",
+          "actor": "laura",
+          "at_hours": -21.9,
+          "is_read": false
+        },
+        {
+          "user": "mike",
+          "type": "assigned",
+          "actor": "frank",
+          "at_hours": -11.2,
+          "is_read": false
+        }
+      ]
+    },
+    {
+      "team": "Platform",
       "created_by": "bob",
-      "ciphertext": "AUrKqLwtNBzMiQ45Jp46yQ8qbjZB2O5deCERZe+uFiIGbpAR56RWfjLjRvVf7QZHRgzYuM8v5yq49r86RwGEDYnFaUqEfFXzo58QrobABybZZ8s8fgzqeWzfuQkRMZHlby2usbIvO1ryvhJcq91bgDVGsHEvMoSXvJ7naFe680hSvs1HjPehCifwYogZTppEaQ==",
-      "nonce": "l4CVs5H69Yb74TivgizYsf6VSXFfWU7v",
+      "ciphertext": "42Jkqh8UiGOJLglE6CCkKR/lHTG1af7KbRtKs5a4GrlxlthlRyH1R2VSsFCb3SSMawOX0fzAwnhQUO6JFtcMdrFOApfxm6rYBqLZf4KWQ8eEm/JhU4y2VCSDIS8EFfnO3ie7g7HQlxSiR6555G7zpCLhzHSvAW219rr1JgMvY2mpOQ1i20boPelg8cCOGHVm5w==",
+      "nonce": "ABZ0T4vr+XTrnpdZraUvP/4dR2PQxMKi",
       "start_offset_days": -5,
       "end_offset_days": -1,
       "priority": "medium",
       "status": "done",
-      "completed_by": "dave",
+      "completed_by": "frank",
       "completed_at_hours": -18,
       "created_at_hours": -150,
       "delegation_count": 1,
@@ -635,34 +772,34 @@
         {
           "user": "bob",
           "wrapped_by": "bob",
-          "encrypted_key": "e0UIjSMZBV0Pb9mPv+DbqVewytlaiCeBfZJ3C/tgQ5BYbE+1I+4ot8a4OiyAjmBB",
-          "key_nonce": "HHGAzSdHYR5EweDGcnYdy1shthTqosCb"
+          "encrypted_key": "b8pDKIDJK6U1vAvDSQK8phGBEcX0BR+ETnnEB1YTtK9rTNL77w6M9C4QOd6e6EBk",
+          "key_nonce": "O94imnnX7DgNS63OiGPe3P/IeZlz0pO2"
         },
         {
-          "user": "carol",
+          "user": "laura",
           "wrapped_by": "bob",
-          "encrypted_key": "4mPTeUpMJNz8+xRlmcHAtQ72NpwO7jzP0mas8pGHx5cpJcUjJ9PxkQ/OC83PCPky",
-          "key_nonce": "YNWZf6/icJfJA2ysARpPF/HzxCXJSU5i"
+          "encrypted_key": "qeJP+WEqrNUmTJu6Ih1B7AciEYsSiYGszbUYBbPXFh3f8aMc5kw2AIjjo/bWAF2h",
+          "key_nonce": "YCeDjbL9fJbw4Bfv59AnkCpdqSylvQ7c"
         },
         {
-          "user": "dave",
-          "wrapped_by": "carol",
-          "encrypted_key": "Rh93iaGrfOv95atdo+LLvj+ZgpNXA9QcrDcdtPnub1CtOKwxvd5P7I0Lv+D+PiJk",
-          "key_nonce": "iRvdocg0xHbdFylfyl/f+mz64MgGX48P"
+          "user": "frank",
+          "wrapped_by": "laura",
+          "encrypted_key": "E74gpqm1thTfpM26MuN2QiwZzOn1igCZmCTmyWMy0uJn9qRb8ITKffXL2gksJqu4",
+          "key_nonce": "V27Ds22hw3bQv3n4+srBflXkoJx+qF/I"
         }
       ],
       "assignments": [
         {
           "assigned_by": "bob",
-          "assignee": "carol",
+          "assignee": "laura",
           "parent": null,
           "via_team": null,
           "state": "delegated",
           "at_hours": -117
         },
         {
-          "assigned_by": "carol",
-          "assignee": "dave",
+          "assigned_by": "laura",
+          "assignee": "frank",
           "parent": 0,
           "via_team": null,
           "state": "working",
@@ -680,26 +817,26 @@
         {
           "actor": "bob",
           "event": "assigned",
-          "target_user": "carol",
+          "target_user": "laura",
           "details": {},
           "at_hours": -117
         },
         {
-          "actor": "carol",
+          "actor": "laura",
           "event": "delegated",
-          "target_user": "dave",
+          "target_user": "frank",
           "details": {},
           "at_hours": -84
         },
         {
-          "actor": "dave",
+          "actor": "frank",
           "event": "started",
           "target_user": null,
           "details": {},
           "at_hours": -51
         },
         {
-          "actor": "dave",
+          "actor": "frank",
           "event": "completed",
           "target_user": null,
           "details": {},
@@ -708,30 +845,30 @@
       ],
       "notifications": [
         {
-          "user": "carol",
+          "user": "laura",
           "type": "assigned",
           "actor": "bob",
           "at_hours": -117,
           "is_read": true
         },
         {
-          "user": "dave",
+          "user": "frank",
           "type": "assigned",
-          "actor": "carol",
+          "actor": "laura",
           "at_hours": -84,
           "is_read": true
         },
         {
           "user": "bob",
           "type": "completed",
-          "actor": "dave",
+          "actor": "frank",
           "at_hours": -18,
           "is_read": false
         },
         {
-          "user": "carol",
+          "user": "laura",
           "type": "completed",
-          "actor": "dave",
+          "actor": "frank",
           "at_hours": -18,
           "is_read": false
         }
@@ -740,8 +877,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "3h4T2oL3RCRZGbGlJXVP2cJbxpR/MepFxfRE2U9QwmPW4Q7xlP/zpHWjIx4Y1o/kYIy+vg7UiOECQ3RUXz9gqg5EIN8ecahaaKZjHUfZTQonXGLs3Qn0zergFjqsu0LwVEejZx991d1ZRDRKziS7lxqVYTesHptsgWOEEoz9hQsUMQMVp/27YAhSYviuep+zcZ+J0A==",
-      "nonce": "YS3PtBBmjZ+B3OzoSb2N+WRetWlK78hQ",
+      "ciphertext": "SCkCZLWH3OmXxTgaD5xpIu0jpjwQXM68IUBgxS8NWivRfj7+d/3PP4CWJcr+tqvG5/n7aGmqUmm7Z7ndsVkrB4idnYy9K+GpgCuODW3rEElatB/yvKfJjquabs6Ynn3EHvxqqqQzyIkm6M13Hel/p4pbStD+meMSFoaFspuO2qw4FAAJa/Sj3pmNsLtHTQRbeS0Zxw==",
+      "nonce": "fjacKPBq7rEmRitJyvsiWOjPqbgr6fj3",
       "start_offset_days": -9,
       "end_offset_days": -6,
       "priority": "medium",
@@ -754,26 +891,26 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "SitqwVcn08nw8m1mwjWjY5XCta0HLfx3BVy8sYW3qvpE3wVLwEyiO/GD56mV2AlX",
-          "key_nonce": "oD1JR2JH0rXHmziPr9tNLwoSZZMdc7pz"
+          "encrypted_key": "6v/mdsHSub5aHNv8U2RvAYIksCr1I9g8k12OUZSxuD0cRrLlKF0u2/3NvL3v9rdd",
+          "key_nonce": "RI3zOiUL4LYNnz8QVX7YEjNHvoFGZDrb"
         },
         {
           "user": "laura",
           "wrapped_by": "alice",
-          "encrypted_key": "rUTuLwH9jCnAwfWz1B6H3TmqGhFIeQ+MBzyYlHCoSlkGhLmM7xsNMrkSynndfWl7",
-          "key_nonce": "qtq6Vjf9txYOSxJAL53kK+W5tPUO8Fv1"
+          "encrypted_key": "dJyr+nAAPL9/AvnN6lOSN4UmbuuKgIU/YEIV6UVBCtcG3ZUZcfae+UOKuKFFp3Yf",
+          "key_nonce": "2jtzJ+RYeJipCU/ERNv1iPJ/crpIhc2x"
         },
         {
           "user": "frank",
           "wrapped_by": "laura",
-          "encrypted_key": "jf82aBoxlvLQAEtMBdghD13uYA6TNeIa+dMAqj9bOey0OaFY/3f2VFmEuj87gvaO",
-          "key_nonce": "RB1L6oJgHaU7c1bBLIzhQPqVe5Ydhw/r"
+          "encrypted_key": "gPUApIcYdStHXXHg+d3JSsgPdSUG451l5Z55LlMLOFQrVLR1L3ORrx1lqUtSPJZX",
+          "key_nonce": "X4j7SbJPArBEH7CSzgtYEgQKbA0wSyXV"
         },
         {
           "user": "mike",
           "wrapped_by": "laura",
-          "encrypted_key": "a9BQb0gU1dFbeOfNb58HedtFOo5DvEY4XG7ya144qWkpVAb3esRPzHKAviWYVGpM",
-          "key_nonce": "1B7Xxcv/zxv76UFszptxG68XXJSGuSTq"
+          "encrypted_key": "vFtc69KcwBwU5pm4wSSdgFQdJqe3LpUHGJyOfXpergnf97uxHonaDBAz3gWCCIA7",
+          "key_nonce": "LCHljAKS1a7IbGwKj7DkqjuGoQ8girAm"
         }
       ],
       "assignments": [
@@ -894,8 +1031,8 @@
     {
       "team": "Platform",
       "created_by": "bob",
-      "ciphertext": "4H9+VnnRXVjxV3ZXKi1dN2Ul0+HcIMuQ8cZkyaKCIam+hMluDNqiCjzc/HFk68bcU21305DpruEI/axLnz3xgr0eXQxhjswHJgm1FqHNF0l+dk8+75OxwbgRMuuxaY2/Z1k3TXCRben1JID7dQDTSoV/1Ve/XtibEXu0JiDGaGNTH78QVnGpVblIucb+qrW1LkSyJIx7tAkJXlzPV01c",
-      "nonce": "wa1mB8jH9z4NF1sn8bPNpDa4a0u87gp0",
+      "ciphertext": "8RJdxMy4YLm05sJU2GE4xSzSZ36tRIweUotGIndG+FCi8BTLGacn+ASPH9RBgJ7CbWPHtyugfTNV4SnSHomfmAvAwb9FGz0WDDJlbwCjfjm+qgd61tH1qQEPYH4WmVj3XXdG49+9vZw0wnxNyawraHR+tRZPcS/yyUZAR2TDOZu69QDXH+tsZ+rX2HI9+YfqTWn1jh/4iaSr3pvsHYW6",
+      "nonce": "eRj37eN5ckBUqIbS8yA25usTcvgaycfW",
       "start_offset_days": -4,
       "end_offset_days": 0,
       "priority": "low",
@@ -908,20 +1045,20 @@
         {
           "user": "bob",
           "wrapped_by": "bob",
-          "encrypted_key": "7RjzW4Us0g4WHwPrLAW7FOohslSMObvRi3WmBxpoRqL0Y583WRLPPeEUoVSeAIA/",
-          "key_nonce": "kb2ruKH2FK9zYw+uohscLjmVBmnGJEgy"
+          "encrypted_key": "3FJFzLCeE3N0TN+OH6/Bs8TyS/kt5Zpu63PzdoX3zaQiFtLhpKtb02TFKM1IQr43",
+          "key_nonce": "YlqGnj9snpSe8CSIjrbLhVamhyaXgHmw"
         },
         {
           "user": "frank",
           "wrapped_by": "bob",
-          "encrypted_key": "OxJHEiDaOi+qA8YWH/uJaOv/OfjImtjV9KQn5iDoTPJCDcjiqSBWbjWwCJxeJ3YK",
-          "key_nonce": "8E+TN99A5JQ7IRTXQH/I/CuYP25GCRKa"
+          "encrypted_key": "3meejJq3AgySu6YVVf1+c1Y2qsYj5gDhsdDx1hTe6saw6V1qS3awDdUlSS0s4Dx+",
+          "key_nonce": "VKzLO7sogswbcfqKfNwcW/fQO5qfI0cT"
         },
         {
           "user": "mike",
           "wrapped_by": "frank",
-          "encrypted_key": "GD51FNljwi4y8OGZsxYAI4AoJ9jxmhzLvjfectfAQHHCZrHVFs4jAVhUvJCuBxv4",
-          "key_nonce": "LT68iwhOoEr3bbaAwESHYiOa14wKm0Df"
+          "encrypted_key": "HQ/5Cp+9TkgRkqNt8J1D3fkS3W7YUeA2kac9RTk5K57DkMSsdlVOLTZQgbWKqb/t",
+          "key_nonce": "gx9f58dHFc/EhBfZLTF3MjiZVOHMP0Du"
         }
       ],
       "assignments": [
@@ -1006,8 +1143,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "L8b/ptLbZFaDW3ZGQba7Kdwdqtd5SGLAXaht6P2FzAKgj779EP/dHfJB0gOawZ/AVNgqxLwzzpUaw/kBsFOiWL/X1c9qjmu2tWe/0JfhWFXqm9c13dNR2joFSkesDX8e/qes8aog1LjV5Xio+uR3k/vZDHk1JuWV3lKfaGKAF9HPnonkoG2lyvSG4sNL0ww=",
-      "nonce": "Av/9dhJkrcL80rHx9T/4ju6YZ+MzIpcg",
+      "ciphertext": "5T4hjhcalasmPuk5AFSTdwg7fC6H5oalvB3oOWc+8dPnIeEaPD2+FZtGj6cCt+a8d2oQ510iyhOEtaAMaVAjfXyxnnAiSkyVXsd5ZPeGqM/zLyvazLxV3QcpQs8WY7JDvAhN2JBRZ92LbxFu/K92cY7wMiX0ceAXC5HSqRR1r9/YdlcbxXGv0QLr4Q==",
+      "nonce": "e7lCCbXwCP2oPEi+KdLh4LPXgONnVGvB",
       "start_offset_days": 0,
       "end_offset_days": 1,
       "priority": "medium",
@@ -1020,14 +1157,14 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "nuWRxBrEunxYS8EwGw5IKiWJ8GSsvh85wOkAfGg0aRv6WXkgZWapjVsxQDXuKqSO",
-          "key_nonce": "O+fMpfR3+21PpBAGm/8C14VphC9A0/nz"
+          "encrypted_key": "jpp2evtHvNncCImvUn/wY4I1u0wJSeFMuNSdkOqEaK7+B5WDXuKZHtlz0p1CiUUH",
+          "key_nonce": "SaW3+Z7dVKlhtEYCvd6fWxPuUgrPq1Sr"
         },
         {
           "user": "bob",
           "wrapped_by": "alice",
-          "encrypted_key": "oLRS9c3SmiyIR1TxZKGWaWNRcP9hIFsvT6i+8/TQSecaNBiHYngiN3ndVPUKJdUF",
-          "key_nonce": "ovdDrUKbHfxLDjasMZQ+JKAc9jZwWSxn"
+          "encrypted_key": "Wjds5ssv7DVxt09ti0Mx4/LYOUek5MqefKOf3ftsxEkS1GhATvvOuF9HzO1rUSrR",
+          "key_nonce": "7A36Zl8CeEl1aDy9a/G3lxfv+vfyuuZ2"
         }
       ],
       "assignments": [
@@ -1069,8 +1206,8 @@
     {
       "team": "Platform",
       "created_by": "laura",
-      "ciphertext": "mZBm3+3tiLs7vS5FE25GDC3oDbgSimn1efJjI0yfCv0tM53U3tpVGqOyRwVQkXEoFiz6J9pDvU4B4s4OVCxpRMkBFbsgiJsmtJAXZvaJKOLuiutsNpgtpTD1dXKBKUSbXLAssBNtDz/po0rxPtotPb0tSEjImCGEpavtzHH6FP+j/IKI1HoQngi5/S8JQdVYOq0YexQ4xGazyg==",
-      "nonce": "ebSJk35rVkvPwDQxnyz44h2uBNhCmb0j",
+      "ciphertext": "fSdKu2kQhzZV5ajbYkjQRAWW7jXWkpn1aST3QZzNe4iTYjruMF0tB+f3bjLCYtcRKLHCXuvtKra0u4zxEtXByewNHSHaKny63Tz/xVvsI6r6FM984406G+FU2RZfq76filk4vVAWYtCufmCKvcWE6p9X8Uf+n+zByvSmJd8krAPjvLmpjIOboyiEZjtKyRG7qw8ohMHRgcBn8g==",
+      "nonce": "irCMLDnp8g9EBpqt9QdJg8RwAje4aWt0",
       "start_offset_days": 0,
       "end_offset_days": 2,
       "priority": "medium",
@@ -1083,14 +1220,14 @@
         {
           "user": "laura",
           "wrapped_by": "laura",
-          "encrypted_key": "lK0E94yYRjVZ4sHB3Uw2N1INlrmBpRYwt02uzja57dSQDHIQNtocfsgeBlskb8MU",
-          "key_nonce": "eI9+jQsTeoVZjXBxPY3u09QNR/f3Tz4T"
+          "encrypted_key": "3lYWpsQYJzuwxE7YpohTCoYwyFEyordWCS+e/DN2pFtTgSm54ufIIlhw6SocHkuO",
+          "key_nonce": "62Rt0t0WHhxQsS3hew82Ho2JSjYumPYS"
         },
         {
           "user": "mike",
           "wrapped_by": "laura",
-          "encrypted_key": "SC5Tc0wMucxv5Tlx2xckM8sYRUK/kKd3+xHYnBOK67LYz+3+OWqBcxYJIXhFEzeD",
-          "key_nonce": "NaipkRrQoFejVCUqk55Es+O+ghMs2fhQ"
+          "encrypted_key": "rnKwYlDicBD4K/Qvg/7jNhovJND/vdQpXrG+vun0jbwjvdbDukFCcgj2yEMw+aaW",
+          "key_nonce": "4GW4FqBSL0M9dvg76BLvgzFRD9Bjlkbi"
         }
       ],
       "assignments": [
@@ -1132,8 +1269,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "ZehoeKOadQArKMrDrfsS6tbdWDu6/CDnRR05gq0oo73pFI8L2kTduONY5NX25NGuTS4Fl+b45TEvs6HyFI33fk04jRBh6SMLOhP7aiJCw9+74cbTMX22uNVZDxFoeXKX47/iBQmj5spT1SjMTXzSH20amVqMO+4PDAWfvPqh5PcFClmzNaRwbgaS16Bk1iJAd5G5mSkjdRUU49P2",
-      "nonce": "A0m6Shan1aTkiLXcGV5ZWOov+6XRL4lO",
+      "ciphertext": "Qf9NJ2cdPWd/UHgpPcw5jSX+695pUZaFHQzdpNzIrDP+7SzNNoQmCyrWkTgQ2TPBbswC6mEVw8UTGq83z7hdsbhsV5vNDnbJkx5f1ONRWObjrs8ZBMKKnKVTAZ3OboFbEYe32NrU9oQdfcWw4aHJUUwFzEzpFv4a2GUNtMemuaIjQzCLjsQ75QQZuNoK25yQ4792e1pXNxvGcA==",
+      "nonce": "R4fH2H+6gTfvKV1elZ3UyH2/qqntcfsR",
       "start_offset_days": 1,
       "end_offset_days": 5,
       "priority": "low",
@@ -1146,20 +1283,20 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "RLwJcO5IBqZ1SAISa2NLHx8Gaz4GLHNtuwA5fvRlBT3ZQ54AGhW7NwN3QtCld/81",
-          "key_nonce": "zXQavIqUkdBXW0oLEJ+NxUMS6EdjK7RR"
+          "encrypted_key": "VHYZ1GmTVwp2TSFtR1DywLU70cf4mvc9ECJsgP8/+jjRY2V2rvO4TcHNx2vrcUOq",
+          "key_nonce": "jemTtWju1WO2xOUqj9yUueW9QdZ8hAjD"
         },
         {
-          "user": "erin",
+          "user": "frank",
           "wrapped_by": "alice",
-          "encrypted_key": "vzBePPfdWJwtb9UHFgp5g/B5XCerHqv1ZHpoZiKgvWX7l624Ju8ndZuissyApIX5",
-          "key_nonce": "LinbXlC36yhwoXRRlxCc4CVlkoHD3CkT"
+          "encrypted_key": "POpJ93bmFbqXjTOtZst+Wh6Q/aeO3y7QhMsyK8jB94lry8NxkoPCGp7BVpuiywLK",
+          "key_nonce": "s3ARJx5f+24cwmKBrfZWsCy9igA/iErV"
         }
       ],
       "assignments": [
         {
           "assigned_by": "alice",
-          "assignee": "erin",
+          "assignee": "frank",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -1177,14 +1314,14 @@
         {
           "actor": "alice",
           "event": "assigned",
-          "target_user": "erin",
+          "target_user": "frank",
           "details": {},
           "at_hours": -0.5
         }
       ],
       "notifications": [
         {
-          "user": "erin",
+          "user": "frank",
           "type": "assigned",
           "actor": "alice",
           "at_hours": -0.5,
@@ -1195,8 +1332,8 @@
     {
       "team": "Platform",
       "created_by": "alice",
-      "ciphertext": "VjnRCj2o8oBXkPA5INEPVCKJ6zpHqVxnl+G7RTqWfjzaPFxvdb3HI5YcR6MxaPfnJZJ9hqomYC51jd8y9ih/ahXHvxnYMwFEY/ZycNQmTIwclDfrzxfAhSAat2FOiDKxgTv8M3xi1AcVJiVo//stJ8NPBcrcmmTUimBjgDjRPO1R8W9KYCUyDVdj",
-      "nonce": "kAWFtfoHSk2iZx/nTouytTC35i91VdCl",
+      "ciphertext": "WTlVKnBUoIG0p9If88Q3hStwBYXTgXxuNmUsQ4iGevIRRQj7LNXn6ouswSsL3vIuT62rbCW4cU6NqfFVFCwrj+0GnLeva5DYgOqzmpGeKO4WaAO8ro9jYSZS6hWzQYUvDM8p5LGqp5TSmI0v2QkYQKHjtZMMFX5ldt6l6MQQ2c1PtPJWi7bMO9E4",
+      "nonce": "qLYDMme3AlFk6j2GYFh7ZgG+lltgXEyd",
       "start_offset_days": 14,
       "end_offset_days": 20,
       "priority": "low",
@@ -1209,8 +1346,8 @@
         {
           "user": "alice",
           "wrapped_by": "alice",
-          "encrypted_key": "itHPWNoCQFvHJ2b53CP5cB15TdNQbY+sYlJk7bKqpGnOv8P2Xi8UYgpHRmoaeAIA",
-          "key_nonce": "8Zi+M6QbXWxYHNDoyngCB/tbTNERtWTS"
+          "encrypted_key": "sAhjuWrRZwnZSCzbNBAvKFg8IEuMyjDW02edBx60KIpwPCufkL32B16/cEuk2Ees",
+          "key_nonce": "eq+8Ffi95y6GJnf2W4bTYVAcr7bUJNJr"
         }
       ],
       "assignments": [
@@ -1235,199 +1372,138 @@
       "notifications": []
     },
     {
-      "team": "QA Squad",
-      "created_by": "bob",
-      "ciphertext": "Zy2KFdgnsg+lyyUjHbfbxvelQHx4/q+7lplFw6bUYVlhwLrU3kl5AoU293qqwaUk7Hveyltef3zt5/6m28eheTLV5ttT0rvdaadn/fRJGMYn5h06PlgfXugYEzPEEbP2xD89ClZhCA0ldO/rd+MWlXzhv3sBn0IEsXVKWacZGZbCAsM9ULHJhIyCEOCG4cDjMc99rIbNMbt5pdX3",
-      "nonce": "bKwux+QvgapD3ZDuDaGSG0iBQZlXDM6b",
+      "team": "Security",
+      "created_by": "dave",
+      "ciphertext": "esZ3vc0NWs9JHbK0lHABtcFDl9y3c6ksfuaLD2WBOfkHfJkWwfLj5M6t1cz5vqOZWkn8hhljAvN7zq57JA87zghVl4+Eb7XIO9UdOsTnnn8PuRdWCBEiMcb0DvFY9gSFUdghxYC0t+XNEn0AiLDSs1WOYeLxpOwV2AS9kTT3Gdc+4n8+4ZVh0drbv6yVbXqsov5uLegqfP+vL81d9uD1w44x",
+      "nonce": "U7wMLpT+KrcQZNaI/pAAT1/Zuckp8uHG",
       "start_offset_days": -3,
       "end_offset_days": 1,
       "priority": "high",
-      "status": "in-review",
+      "status": "in-progress",
       "completed_by": null,
       "completed_at_hours": null,
       "created_at_hours": -102,
-      "delegation_count": 1,
+      "delegation_count": 2,
       "keys": [
         {
-          "user": "bob",
-          "wrapped_by": "bob",
-          "encrypted_key": "K27ExeS0k0RBMNZ3RYXkBfKsbHhgSABLXDVVeObp5pT/JtHB1erDgCg0X2gJ0R0n",
-          "key_nonce": "jaZ4NMTnkf0/4K+dMVpW6PBtgJqrlBy+"
-        },
-        {
-          "user": "carol",
-          "wrapped_by": "bob",
-          "encrypted_key": "T5E+lk9HsrRUo47aPn/TsbqzGQ+mHwtfn9gOxmgBhZuTl6O4tsG9BR74+PHFb5t/",
-          "key_nonce": "XOEc0CHIBTVRz7Au5PLVYGD3foAcbQqD"
-        },
-        {
           "user": "dave",
-          "wrapped_by": "carol",
-          "encrypted_key": "pOkCs3H/+Dw0YYPRjEE4sj0RA/fsh0D8kZ8/hZAbwMO/6VOuh7ixg2ObQk1LYNQM",
-          "key_nonce": "HHOTE6ddZuDiDWEeMxIl121eyEKcvrZh"
+          "wrapped_by": "dave",
+          "encrypted_key": "y+zj1+bR0pLdGgkEu5yv8IfeHbp6jb0rz97AB9MHgIE5JwOJJKKnvWprx+bFTQv/",
+          "key_nonce": "rcVOIYELrXTc/Eae+ckmPcGgVo/tEuSt"
         },
         {
-          "user": "mike",
-          "wrapped_by": "carol",
-          "encrypted_key": "0UGKr4tkRVfsSgHuJUp6nxsyfIMagAi6iFgJMJPh0Gqb/HI9q0eXVcd9F9RoxnFD",
-          "key_nonce": "ZduFdyuJxbHfdo7ukZ3ttJnIvtnxQzUy"
+          "user": "erin",
+          "wrapped_by": "dave",
+          "encrypted_key": "96/tObLc8EGGmnri9AeXsWYm3Y1h1wo4xU/Cwr4JnZl4OyllUN6OZ312Rkt2Bjh5",
+          "key_nonce": "hYuLPilH3w5gPP/NAi+aPySeM2X/eKcF"
+        },
+        {
+          "user": "ivan",
+          "wrapped_by": "dave",
+          "encrypted_key": "ns5VitRXrp15cElG8opx/H22CiyexLAJyAa/tih2EKPIA00o1NTHHEX1xViFg+7v",
+          "key_nonce": "c9mJ6i/RYgFEWqL0lSN5TgeZePT7VJhe"
+        },
+        {
+          "user": "judy",
+          "wrapped_by": "dave",
+          "encrypted_key": "86eqMhwJdKFnPPPrnAychZkVEHsYWXDiIHv5DaJdgA6tdZxIEcpjW1nskMuolNrs",
+          "key_nonce": "0HLVFSugblthyEcToDq0gyJex9aH3uGd"
+        },
+        {
+          "user": "heidi",
+          "wrapped_by": "ivan",
+          "encrypted_key": "BxvPYcPWCxmwxSZ2WZyBJ3Z033Pj2cuOCMZbTp/YnpNTDjMFyRUKRYv06Junzwu/",
+          "key_nonce": "ChxuY6crlpfkuWM8z+sBX7FP9eUN8Pl4"
         }
       ],
       "assignments": [
         {
-          "assigned_by": "bob",
-          "assignee": "carol",
+          "assigned_by": null,
+          "assignee": "dave",
           "parent": null,
           "via_team": null,
           "state": "delegated",
-          "at_hours": -76.63
+          "at_hours": -102
         },
         {
-          "assigned_by": "carol",
-          "assignee": "dave",
+          "assigned_by": "dave",
+          "assignee": "erin",
           "parent": 0,
-          "via_team": null,
+          "via_team": "Design",
           "state": "working",
           "at_hours": -51.25
         },
         {
-          "assigned_by": "carol",
-          "assignee": "mike",
+          "assigned_by": "dave",
+          "assignee": "ivan",
           "parent": 0,
-          "via_team": null,
+          "via_team": "Design",
+          "state": "delegated",
+          "at_hours": -51.25
+        },
+        {
+          "assigned_by": "dave",
+          "assignee": "judy",
+          "parent": 0,
+          "via_team": "Design",
           "state": "working",
           "at_hours": -51.25
+        },
+        {
+          "assigned_by": "ivan",
+          "assignee": "heidi",
+          "parent": 2,
+          "via_team": "Design",
+          "state": "working",
+          "at_hours": -25.88
         }
       ],
       "logs": [
         {
-          "actor": "bob",
+          "actor": "dave",
           "event": "created",
           "target_user": null,
           "details": {},
           "at_hours": -102
         },
         {
-          "actor": "bob",
-          "event": "assigned",
-          "target_user": "carol",
-          "details": {},
-          "at_hours": -76.63
-        },
-        {
-          "actor": "carol",
+          "actor": "dave",
           "event": "delegated",
-          "target_user": "dave",
-          "details": {},
+          "target_user": "erin",
+          "details": {
+            "via_team": "Design"
+          },
           "at_hours": -51.25
         },
         {
-          "actor": "carol",
+          "actor": "dave",
           "event": "delegated",
-          "target_user": "mike",
-          "details": {},
+          "target_user": "ivan",
+          "details": {
+            "via_team": "Design"
+          },
           "at_hours": -51.25
         },
         {
-          "actor": "mike",
-          "event": "started",
-          "target_user": null,
-          "details": {},
+          "actor": "dave",
+          "event": "delegated",
+          "target_user": "judy",
+          "details": {
+            "via_team": "Design"
+          },
+          "at_hours": -51.25
+        },
+        {
+          "actor": "ivan",
+          "event": "delegated",
+          "target_user": "heidi",
+          "details": {
+            "via_team": "Design"
+          },
           "at_hours": -25.88
         },
         {
-          "actor": "dave",
-          "event": "review-requested",
-          "target_user": null,
-          "details": {},
-          "at_hours": -0.5
-        }
-      ],
-      "notifications": [
-        {
-          "user": "carol",
-          "type": "assigned",
-          "actor": "bob",
-          "at_hours": -76.63,
-          "is_read": true
-        },
-        {
-          "user": "dave",
-          "type": "assigned",
-          "actor": "carol",
-          "at_hours": -51.25,
-          "is_read": true
-        },
-        {
-          "user": "mike",
-          "type": "assigned",
-          "actor": "carol",
-          "at_hours": -51.25,
-          "is_read": true
-        },
-        {
-          "user": "bob",
-          "type": "review-requested",
-          "actor": "dave",
-          "at_hours": -0.5,
-          "is_read": false
-        }
-      ]
-    },
-    {
-      "team": "QA Squad",
-      "created_by": "bob",
-      "ciphertext": "qoLpqy23/8HNNsqo9WMHOQC+YkOvxqvXMQfkXIMr+vp3Xp6TN6DorGbqvLOaIMRYTpvDkcdI2bSyUb4DT4ggXVLBJdx+7QrKHfZ0zxLZp/pNvvYIbIOF+GYvg8AhNuz0P2VvrjA4p+8C6cTXXFuULO/zcRCePSADNgelAfYCuOEaqg==",
-      "nonce": "DAhRSyNw//iiv/dJ6cjsN+2jdE2x6ndl",
-      "start_offset_days": -4,
-      "end_offset_days": -1,
-      "priority": "high",
-      "status": "in-progress",
-      "completed_by": null,
-      "completed_at_hours": null,
-      "created_at_hours": -126,
-      "delegation_count": 0,
-      "keys": [
-        {
-          "user": "bob",
-          "wrapped_by": "bob",
-          "encrypted_key": "DYMDNBvLCVk2fr74PKBri+5eG/mv0uEV50ZWPoCWv1QD0MiqFJrWq+5WsPhDJI+s",
-          "key_nonce": "Vi2H7ASEJF9WfQVjrrjzpBsafCK/OyU4"
-        },
-        {
-          "user": "carol",
-          "wrapped_by": "bob",
-          "encrypted_key": "zS5uYPOLaI41V0i2ellVyCA35WiWvEm2mCqvX2TeclB6HRIMTWuLrhCyO9mHebwd",
-          "key_nonce": "8gekNxyfGe8LTKYXBt1uK9cSidFU60GJ"
-        }
-      ],
-      "assignments": [
-        {
-          "assigned_by": "bob",
-          "assignee": "carol",
-          "parent": null,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -63.25
-        }
-      ],
-      "logs": [
-        {
-          "actor": "bob",
-          "event": "created",
-          "target_user": null,
-          "details": {},
-          "at_hours": -126
-        },
-        {
-          "actor": "bob",
-          "event": "assigned",
-          "target_user": "carol",
-          "details": {},
-          "at_hours": -63.25
-        },
-        {
-          "actor": "carol",
+          "actor": "heidi",
           "event": "started",
           "target_user": null,
           "details": {},
@@ -1436,116 +1512,31 @@
       ],
       "notifications": [
         {
-          "user": "carol",
+          "user": "erin",
           "type": "assigned",
-          "actor": "bob",
-          "at_hours": -63.25,
-          "is_read": true
-        }
-      ]
-    },
-    {
-      "team": "QA Squad",
-      "created_by": "carol",
-      "ciphertext": "BPDuy1zTEPYrzKDindrekOzWr96ms6nro3PJbrvRMN8+re9IpbsXMIAFVjOrb/LjjWPqj3aJYtjeBSlnCMbKDPH/vM0yXKrV0nnrQ1ey0jJZMb1XcguzMVHFHPWMM/gFE4U1Vn1yENmfqF4KuaKxgcU9OMzdUvzM5EWHIXvlV04Jmk2B2KicDL1KVLNOm3hhBupa971y9MGlfo5P/CyiJog=",
-      "nonce": "qFzZlB+uEtlNQZQZ3TErk5hkNWlRo6Js",
-      "start_offset_days": -2,
-      "end_offset_days": 2,
-      "priority": "medium",
-      "status": "in-progress",
-      "completed_by": null,
-      "completed_at_hours": null,
-      "created_at_hours": -78,
-      "delegation_count": 2,
-      "keys": [
-        {
-          "user": "carol",
-          "wrapped_by": "carol",
-          "encrypted_key": "39GRGpSFJLwUNuug4YA4gomN9JcnABT7eHl1R6/aMcjqT6/xLI1pQf88Vz+2PRpo",
-          "key_nonce": "DAGh6X+Vf4e+wdImtx9e8yVmPInp0x5Z"
-        },
-        {
-          "user": "dave",
-          "wrapped_by": "carol",
-          "encrypted_key": "jaZ1RWV7ViBsFIXKdyS03nrkyG+ptshve/ijwtlOdswhsqgF6+X6BWYe7Ef/AwB6",
-          "key_nonce": "zmjtnXGMLQf3Gfgx6yrbKImtqi0oFDZN"
-        },
-        {
-          "user": "mike",
-          "wrapped_by": "dave",
-          "encrypted_key": "1n0mg7xtyNNcRTE5wlj1fWQXy0dIKkXFsoz7BKcYAe3pX8b/yQMWvKBkKiUsIu3W",
-          "key_nonce": "eV3DABclpXxf9g2UV10J7DMOLjZFPI9h"
-        }
-      ],
-      "assignments": [
-        {
-          "assigned_by": null,
-          "assignee": "carol",
-          "parent": null,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -78
-        },
-        {
-          "assigned_by": "carol",
-          "assignee": "dave",
-          "parent": 0,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -39.25
-        },
-        {
-          "assigned_by": "dave",
-          "assignee": "mike",
-          "parent": 1,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -19.88
-        }
-      ],
-      "logs": [
-        {
-          "actor": "carol",
-          "event": "created",
-          "target_user": null,
-          "details": {},
-          "at_hours": -78
-        },
-        {
-          "actor": "carol",
-          "event": "delegated",
-          "target_user": "dave",
-          "details": {},
-          "at_hours": -39.25
-        },
-        {
           "actor": "dave",
-          "event": "delegated",
-          "target_user": "mike",
-          "details": {},
-          "at_hours": -19.88
-        },
-        {
-          "actor": "mike",
-          "event": "started",
-          "target_user": null,
-          "details": {},
-          "at_hours": -0.5
-        }
-      ],
-      "notifications": [
-        {
-          "user": "dave",
-          "type": "assigned",
-          "actor": "carol",
-          "at_hours": -39.25,
+          "at_hours": -51.25,
           "is_read": true
         },
         {
-          "user": "mike",
+          "user": "ivan",
           "type": "assigned",
           "actor": "dave",
-          "at_hours": -19.88,
+          "at_hours": -51.25,
+          "is_read": true
+        },
+        {
+          "user": "judy",
+          "type": "assigned",
+          "actor": "dave",
+          "at_hours": -51.25,
+          "is_read": true
+        },
+        {
+          "user": "heidi",
+          "type": "assigned",
+          "actor": "ivan",
+          "at_hours": -25.88,
           "is_read": false
         }
       ]
@@ -1553,167 +1544,13 @@
     {
       "team": "Security",
       "created_by": "dave",
-      "ciphertext": "UJA8jbPZmYu+bmVlxAwedB1i/952CgejVUi93gh0Ydl7OwBIeeRKozvS88edNUk41SJFgn/CmMD9GbaD3MWZz5A2pb9gOicL8cBfhtAVF69PgT6LQ7GLutjs0/4z/CHMAOsCAQZxXU2jXR7WpO7bOOao/Edl419Lw1x5ovmov9rte3sCkC7jKUT4LtMIeEyYPgbl",
-      "nonce": "mpMpVJS0rN6tgPusFXBxv8tUxH7rdmrH",
-      "start_offset_days": -1,
-      "end_offset_days": 4,
-      "priority": "high",
-      "status": "in-progress",
-      "completed_by": null,
-      "completed_at_hours": null,
-      "created_at_hours": -54,
-      "delegation_count": 3,
-      "keys": [
-        {
-          "user": "dave",
-          "wrapped_by": "dave",
-          "encrypted_key": "lFiwmqtIVIUr7ljCUGztwznvPw/A5LF6CM6K4A17DtgLn8KUv0uNXsoCbR9Fmf1k",
-          "key_nonce": "kvKlInb9axjugcJlMZ+9065TwuXG2Z43"
-        },
-        {
-          "user": "kevin",
-          "wrapped_by": "dave",
-          "encrypted_key": "spDkQE6f/WvY64Qf4jClg0i7EWC1IlNspLfWgk2b+eUGXepL99uA36VJq/MK/cUy",
-          "key_nonce": "PiL3ekA2+ONqY3OZUJb/jBlpAZfckjH5"
-        },
-        {
-          "user": "laura",
-          "wrapped_by": "kevin",
-          "encrypted_key": "+nQyhccsL6C5bLZyngTrNEnt01GS7UAQ/nU68xULIsaDjvaihQoeaeV2eusX2l4Q",
-          "key_nonce": "B+TWuohMNP8xxREWdkQ+fCjYJS3uOHi+"
-        },
-        {
-          "user": "bob",
-          "wrapped_by": "laura",
-          "encrypted_key": "ea4aEDGqRqsKlPqiKV8oqd7gAR7JzhQh+IN20cnFPTtwVzKJvOWZ8nZAz3pA3sM+",
-          "key_nonce": "RJaqj5QcKDzCsnnT1cZ5NPW+BsgmBFn/"
-        },
-        {
-          "user": "mike",
-          "wrapped_by": "bob",
-          "encrypted_key": "q0lNFd2fGQWtGbf1Rwx+fOnAXbjoO/FsyrXRDZHaDKnngQpur1j/RQ0q8q5U1Dee",
-          "key_nonce": "MBW15jdA9cenbz9njUe3vIzy/AXxNy0o"
-        }
-      ],
-      "assignments": [
-        {
-          "assigned_by": "dave",
-          "assignee": "kevin",
-          "parent": null,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -43.3
-        },
-        {
-          "assigned_by": "kevin",
-          "assignee": "laura",
-          "parent": 0,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -32.6
-        },
-        {
-          "assigned_by": "laura",
-          "assignee": "bob",
-          "parent": 1,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -21.9
-        },
-        {
-          "assigned_by": "bob",
-          "assignee": "mike",
-          "parent": 2,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -11.2
-        }
-      ],
-      "logs": [
-        {
-          "actor": "dave",
-          "event": "created",
-          "target_user": null,
-          "details": {},
-          "at_hours": -54
-        },
-        {
-          "actor": "dave",
-          "event": "assigned",
-          "target_user": "kevin",
-          "details": {},
-          "at_hours": -43.3
-        },
-        {
-          "actor": "kevin",
-          "event": "delegated",
-          "target_user": "laura",
-          "details": {},
-          "at_hours": -32.6
-        },
-        {
-          "actor": "laura",
-          "event": "delegated",
-          "target_user": "bob",
-          "details": {},
-          "at_hours": -21.9
-        },
-        {
-          "actor": "bob",
-          "event": "delegated",
-          "target_user": "mike",
-          "details": {},
-          "at_hours": -11.2
-        },
-        {
-          "actor": "mike",
-          "event": "started",
-          "target_user": null,
-          "details": {},
-          "at_hours": -0.5
-        }
-      ],
-      "notifications": [
-        {
-          "user": "kevin",
-          "type": "assigned",
-          "actor": "dave",
-          "at_hours": -43.3,
-          "is_read": true
-        },
-        {
-          "user": "laura",
-          "type": "assigned",
-          "actor": "kevin",
-          "at_hours": -32.6,
-          "is_read": false
-        },
-        {
-          "user": "bob",
-          "type": "assigned",
-          "actor": "laura",
-          "at_hours": -21.9,
-          "is_read": false
-        },
-        {
-          "user": "mike",
-          "type": "assigned",
-          "actor": "bob",
-          "at_hours": -11.2,
-          "is_read": false
-        }
-      ]
-    },
-    {
-      "team": "Security",
-      "created_by": "dave",
-      "ciphertext": "i4A7l8k5EbvJOxXtAq8Ir4smW8qhl6Ser6BTOGYhyveNnylMSFRn8J1J/D+7hIxrNf+9mbbfyMLxf/ZOrmLqNhRhfqbMK3jwmbD0OcvOG1/Vly/Q2oyq3FG3CyiKGOEPzNrzLvfybW8UGfIaIdYPiiDq/c7P5F8CTdlzivWuJtgYO8Dg540W/Oi+AXkqYkYeE9lw9ayg1KCO",
-      "nonce": "rvODsrbmYDEl6U1DHrTpNiCv5f6gXTaH",
+      "ciphertext": "k3Ru+KjIdkpSRBT50eM+6cDD3dEZcEDo8DBJo+e/mGyftlw8cksZ9qw2d9M/o62FsRbHJrilBplwvllAdtR+Qg8HzlA+aiwdIHLawyCf1qN4sKv3ArjFW8NVPTadDlTsni0OfhcwIQdI3k6RoULEpzYbQEEUlTzC4i5PUELEDaTHGa4BO7GbefocXyumADYqXtVwM/NL+oTF",
+      "nonce": "afp27cLtRIRI7IxdIzxHka9hfRb7ozvy",
       "start_offset_days": -10,
       "end_offset_days": -7,
       "priority": "high",
       "status": "done",
-      "completed_by": "laura",
+      "completed_by": "heidi",
       "completed_at_hours": -162,
       "created_at_hours": -270,
       "delegation_count": 1,
@@ -1721,26 +1558,20 @@
         {
           "user": "dave",
           "wrapped_by": "dave",
-          "encrypted_key": "Dw6ykgnqhqScZzuget8cJ3r4QbGVnewW4tjw8SOiNYj0qfORH85mPVDoIx0M5aNb",
-          "key_nonce": "nUSoZMmkzTIXXmwFj7MJKdUDc5GBkNAU"
+          "encrypted_key": "0HSDC6PbSLYvAbYL4qfx4uwe+9aKGzIwbvZLcUmIpdie7PmwNlN79WD/Iulwf9Hw",
+          "key_nonce": "MIqC8B+M5qp1ELyVyjw2VU8XUSZNZIG/"
         },
         {
           "user": "kevin",
           "wrapped_by": "dave",
-          "encrypted_key": "lloANKvtIy2UkMmkM3T+Ih7MRxNXtRnN8+a3vwacjvMr5HKnvPZgc7keN0U/RhZW",
-          "key_nonce": "uibonRFwoD79AdAKwlaUw7SEuMSDCQGe"
+          "encrypted_key": "uA+ShQ7pyYscYQiMZECRHB/8bDpkFyzlnbbWWDq9liGqVwnb6ITbF41qYrkmKhvU",
+          "key_nonce": "FimVAlBmXAa4VVQBa1tew9F7Ij/zIvqL"
         },
         {
-          "user": "laura",
+          "user": "heidi",
           "wrapped_by": "kevin",
-          "encrypted_key": "0LVnZiGH6SV9PDFhzy2rwB/s//Ka3adu1dahQRVATlysFw52sbOuNqfy6D/zU/Ax",
-          "key_nonce": "ND6RiTMRWhtIMauDUQ74fXkAJXp9M7P/"
-        },
-        {
-          "user": "bob",
-          "wrapped_by": "kevin",
-          "encrypted_key": "6l/vUxSasCYeIVVsaX1UI5ncNhD5Xejtb93acptVWrPHIN1BlPySGnrxPDHK3LSi",
-          "key_nonce": "AsqoWNbg6lID+xuzx4F+mk4xU2cFdyAo"
+          "encrypted_key": "Vp/IlPHFQRLus7LDFyHXFstqXp0cf8tWW0oKn1GgTg22bN3MQGZWPW4TqR3YESfZ",
+          "key_nonce": "zMEMlJD4w0VoS2m0NH/69sGbBxdqY3Ii"
         }
       ],
       "assignments": [
@@ -1754,15 +1585,7 @@
         },
         {
           "assigned_by": "kevin",
-          "assignee": "laura",
-          "parent": 0,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -216
-        },
-        {
-          "assigned_by": "kevin",
-          "assignee": "bob",
+          "assignee": "heidi",
           "parent": 0,
           "via_team": null,
           "state": "working",
@@ -1787,26 +1610,19 @@
         {
           "actor": "kevin",
           "event": "delegated",
-          "target_user": "laura",
+          "target_user": "heidi",
           "details": {},
           "at_hours": -216
         },
         {
-          "actor": "kevin",
-          "event": "delegated",
-          "target_user": "bob",
-          "details": {},
-          "at_hours": -216
-        },
-        {
-          "actor": "bob",
+          "actor": "heidi",
           "event": "started",
           "target_user": null,
           "details": {},
           "at_hours": -189
         },
         {
-          "actor": "laura",
+          "actor": "heidi",
           "event": "completed",
           "target_user": null,
           "details": {},
@@ -1822,14 +1638,7 @@
           "is_read": true
         },
         {
-          "user": "laura",
-          "type": "assigned",
-          "actor": "kevin",
-          "at_hours": -216,
-          "is_read": true
-        },
-        {
-          "user": "bob",
+          "user": "heidi",
           "type": "assigned",
           "actor": "kevin",
           "at_hours": -216,
@@ -1838,21 +1647,14 @@
         {
           "user": "dave",
           "type": "completed",
-          "actor": "laura",
+          "actor": "heidi",
           "at_hours": -162,
           "is_read": true
         },
         {
           "user": "kevin",
           "type": "completed",
-          "actor": "laura",
-          "at_hours": -162,
-          "is_read": true
-        },
-        {
-          "user": "bob",
-          "type": "completed",
-          "actor": "laura",
+          "actor": "heidi",
           "at_hours": -162,
           "is_read": true
         }
@@ -1861,8 +1663,8 @@
     {
       "team": "Security",
       "created_by": "kevin",
-      "ciphertext": "1Njo4lqTMCKGqbXavJJkgHyx0bmIOMwJKynLhS5gUBm6u5abTV8Qivdjr1i/1H5vq8W38/ptpoQ9cse+P1+/6JgI+NeK1mpF5tW3YOJvzqTVA8bvFpkMepA1wL8Hp9JuipI1JbJ2j2VEBi16c/ycvTkHjeGMTY9LdOAOwt218+3lBbrUuMrqkzMuobPAE31lyxRb55YePkfkm0aP",
-      "nonce": "drfKo8N5t+ZTwiLtFYsE2UlOYbMtWO7Y",
+      "ciphertext": "aN4KVpCxF91h86jnV0dQwJXE8qejWAX4YcEhun5xf3E2dfumPIoI6C04T3irFLlD+dUzmdUb+AqjmqdAcLYYP13kbfIh7PnOMMJwIz0Ylu5zI9oedswRwJZxVpLSlhX03ELca5LNumb4NbTk6Jf27wnbvWucbAI6IkhFoTQUBadyP1oO3y1zA+j14dnji9EaH0epc/xpdVlqZHRX",
+      "nonce": "1uU/9Ul5iZacyCphnVDzB9envgsszIBS",
       "start_offset_days": -6,
       "end_offset_days": 2,
       "priority": "medium",
@@ -1870,31 +1672,19 @@
       "completed_by": null,
       "completed_at_hours": null,
       "created_at_hours": -174,
-      "delegation_count": 2,
+      "delegation_count": 1,
       "keys": [
         {
           "user": "kevin",
           "wrapped_by": "kevin",
-          "encrypted_key": "0bQWXKElzDpEo6QzNW14SHx/mR69WRthREH+Er6h7fHHmfz6T9mbIAldvEjAz+Ox",
-          "key_nonce": "fmftnRI1hzN4BvEcf6txgew0b1zMCURw"
+          "encrypted_key": "SPmGHOlcAh7LY3OaDx/YZayq6tpucfUsh20cesLZYylhnEEiS19orpROgUXNDd2q",
+          "key_nonce": "Cr75T6su5OZXt0IyenhHx33BmtI9Jeip"
         },
         {
-          "user": "laura",
+          "user": "heidi",
           "wrapped_by": "kevin",
-          "encrypted_key": "J/eoNOhu8iHzECyiIl8nILELdWxk2/+AZUmwUoDrYX3y9AwhdrOFOgx58Xo7lQ70",
-          "key_nonce": "/fk1bWF6IefjsFges/PobvAHFkWl01TA"
-        },
-        {
-          "user": "bob",
-          "wrapped_by": "kevin",
-          "encrypted_key": "EgOXjgDAKuzw4YPXkAutiQIHzQvLwRCVAEnDKdjVIxVibGGIvPmZL0u+oMCr+BSA",
-          "key_nonce": "waKtUvQOz6F7mWMFRhF/6oOUG2AuNTHW"
-        },
-        {
-          "user": "mike",
-          "wrapped_by": "laura",
-          "encrypted_key": "IX/rrnsiHXXbpVGxJjno0sf0Z1T+DgSSvm9cohEORbp0NxfTcx2F5M2f+yImllv0",
-          "key_nonce": "FrXkywavFzyGI6mxmwTTzxSgDOjSyCWh"
+          "encrypted_key": "3uQtcUjs9Tnl7Oug7cDGHwbve+yOJq86lg9pALi5SH7btH9V9WoQoL/p7TRZUaxi",
+          "key_nonce": "2dk/nd9XExDmv59JRe19EediBF6Jk4nU"
         }
       ],
       "assignments": [
@@ -1908,27 +1698,11 @@
         },
         {
           "assigned_by": "kevin",
-          "assignee": "laura",
-          "parent": 0,
-          "via_team": null,
-          "state": "delegated",
-          "at_hours": -87.25
-        },
-        {
-          "assigned_by": "kevin",
-          "assignee": "bob",
+          "assignee": "heidi",
           "parent": 0,
           "via_team": null,
           "state": "working",
-          "at_hours": -87.25
-        },
-        {
-          "assigned_by": "laura",
-          "assignee": "mike",
-          "parent": 1,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -43.88
+          "at_hours": -58.33
         }
       ],
       "logs": [
@@ -1942,26 +1716,12 @@
         {
           "actor": "kevin",
           "event": "delegated",
-          "target_user": "laura",
+          "target_user": "heidi",
           "details": {},
-          "at_hours": -87.25
+          "at_hours": -58.33
         },
         {
-          "actor": "kevin",
-          "event": "delegated",
-          "target_user": "bob",
-          "details": {},
-          "at_hours": -87.25
-        },
-        {
-          "actor": "laura",
-          "event": "delegated",
-          "target_user": "mike",
-          "details": {},
-          "at_hours": -43.88
-        },
-        {
-          "actor": "mike",
+          "actor": "heidi",
           "event": "started",
           "target_user": null,
           "details": {},
@@ -1970,24 +1730,10 @@
       ],
       "notifications": [
         {
-          "user": "laura",
+          "user": "heidi",
           "type": "assigned",
           "actor": "kevin",
-          "at_hours": -87.25,
-          "is_read": true
-        },
-        {
-          "user": "bob",
-          "type": "assigned",
-          "actor": "kevin",
-          "at_hours": -87.25,
-          "is_read": true
-        },
-        {
-          "user": "mike",
-          "type": "assigned",
-          "actor": "laura",
-          "at_hours": -43.88,
+          "at_hours": -58.33,
           "is_read": true
         }
       ]
@@ -1995,8 +1741,8 @@
     {
       "team": "Security",
       "created_by": "dave",
-      "ciphertext": "iek0QFmbk9FaNq+u5aiW1zPMVeI+bl8bMUwsZ7wIMf4ThFdVaM33CF/95iZZdy5gnGGrxUdhIi8CAM/mmBXtesOzx5wCcQJQD+wydbvra902wIJRHy09kwWpR2NFiHMMfTJ7TZOIJs+YKVQmBxXsAzA1bhXqG1tDTYkfqrLold8tTRGHDnxeOEhJUiqVQFDLD9SYPyYMWZUj",
-      "nonce": "/wpsILeERuVi8I6Va3eV84VfOaAe1nAv",
+      "ciphertext": "mcLHnKngmU9SOe9aHjToJ4oc7dR9YbQsQTWXLxh9bSQyePqw0aGpHJYdnhmBACT4wHEpTKmh80DZVU3Yc0gWONbjYw0DdkKoS+1fJUD7ryzT6SjmHrNIutF+R6vhOFg8OUW7LKe5ou/1Y/tw3kz4sLpML+Lp21IMhggiI8VI0FjuF4CIHrWzirPHl89iyD8ePnnTNeCik1jP",
+      "nonce": "zRNKV1Jttpr0IF7Obx98oScAMJeBfS3n",
       "start_offset_days": 2,
       "end_offset_days": 6,
       "priority": "high",
@@ -2009,20 +1755,20 @@
         {
           "user": "dave",
           "wrapped_by": "dave",
-          "encrypted_key": "Qq6DThtBpANLD8SKTb/yVMZB6fwWrnR5dJHxROgZKSrBGSb0C3dKArqEihYV/Aod",
-          "key_nonce": "PG3QWOAGNWzcaB0sEkn2jGJOmsH00NzG"
+          "encrypted_key": "j+8OHPaMT3H87lUFUE1qdiyyFOeIjU9gPXidAhbGXXs1InIKRjjZi4IRuIjm1QGy",
+          "key_nonce": "+7SvTnkl+khBcq6FPynwyL16zpfqDvsV"
         },
         {
           "user": "kevin",
           "wrapped_by": "dave",
-          "encrypted_key": "p64L8KgjAW32fcyLrMR0J/iN9ILv3aT4sPHDZiRoO0QUQ/5q421F3QlkE6WFqQ5D",
-          "key_nonce": "Y0BUswN5JL0m+ZLbzq+Cu+D1foKKHaJo"
+          "encrypted_key": "jC5uRD0KHg5wbtOpgEjO9i3q4HILPXpTsAYkqYpV5l9KFmU65J4/Lu/mLm4LlxX3",
+          "key_nonce": "J5b5J/JVbZPw9rhFfeY78YWsdH7w+wEy"
         },
         {
-          "user": "laura",
+          "user": "heidi",
           "wrapped_by": "dave",
-          "encrypted_key": "Yf3TlcpmEtXGpoAXaaHKwX2lX2970mxc6kNfUpRV4t/l4K/Ifn+KQyF6v/mMQrpM",
-          "key_nonce": "Ep1uXjb9sDJOkbaECYMHAJAKDkLOiNcq"
+          "encrypted_key": "egiYRGnc7xbkrEa1FGuS5T9bUnRwQJzy4yuMkGKTEFqvEPqzMpSq7MACex2DV3lp",
+          "key_nonce": "XTpv266EKDYAwQlLG6gQmDQAvZ+tCU4A"
         }
       ],
       "assignments": [
@@ -2036,7 +1782,7 @@
         },
         {
           "assigned_by": "dave",
-          "assignee": "laura",
+          "assignee": "heidi",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2061,7 +1807,7 @@
         {
           "actor": "dave",
           "event": "assigned",
-          "target_user": "laura",
+          "target_user": "heidi",
           "details": {},
           "at_hours": -0.5
         }
@@ -2075,7 +1821,7 @@
           "is_read": false
         },
         {
-          "user": "laura",
+          "user": "heidi",
           "type": "assigned",
           "actor": "dave",
           "at_hours": -0.5,
@@ -2086,8 +1832,8 @@
     {
       "team": "Security",
       "created_by": "kevin",
-      "ciphertext": "lCyiREicUjM7YioWNpm8qdY5QVTMJ1bZeHS29NF/Rp3fBY+7KuRhyZln+9zhf2qng0r9BkJp6Qn5DxUdVK0P0TV6zriRHhW69IYP6Xul4ef9Pb4E+EQgf55fZTAECZAGI3YYmY+somI1HzYxZxH3hbfBG93wKozTUFBywmJkTNxSGbb5P2BnDirR",
-      "nonce": "eMj/SAhRFmzmKzE2uj6+aMJqShRyD+MH",
+      "ciphertext": "s4hnLPpjlOE5WpXy/4FXS3MCyGN8J/2GF01408II1oZtpIRQo2nF0PNevM6E3T535lpbnOuhf8fiilPFWc62ok/FHaeO2AwPU5fY0vdJZT8LptJ3TY4oiPnh6L8cidwgjBwVmH8hfa9p8u++vniQ2sfO6E9fkFY5JuU9rqxseMDj225WqoTduhxF",
+      "nonce": "LPTUzUS9qeozu5lFp2vcoR7Cf/fkrdAx",
       "start_offset_days": 1,
       "end_offset_days": 3,
       "priority": "high",
@@ -2100,20 +1846,20 @@
         {
           "user": "kevin",
           "wrapped_by": "kevin",
-          "encrypted_key": "YeE9UouoQyc8wewnVYV/bjYvu49+SiAv+OiV1dxCiUVJjRWADFSHmxR5h8f/HjT4",
-          "key_nonce": "4N0wFp0VH4kA/4mTV1zUPQV/E6L1YhXK"
+          "encrypted_key": "VF36RRDigEixSZe0GmShtam2Sf3rsULhQzg7Px88rdpzYc4SW7P4Hk1hqJf9j8Fo",
+          "key_nonce": "TGb6eXy3T+VY20DKMH384Phl83363lzW"
         },
         {
-          "user": "laura",
+          "user": "heidi",
           "wrapped_by": "kevin",
-          "encrypted_key": "ksV26HHL5RusTIlJ8I7TQerumpOpX3XoJ606TUJsS8TeYlR4FZJf56q0UqMzsJS6",
-          "key_nonce": "obxfNFKzfUAK4yBknfGvjQLwXnaP3IHd"
+          "encrypted_key": "SLDPnW+GP01NCsjU//BmVuE/RSP5xu4uwMDwvWPjoMOdvmjRJsT0k4r600U9L1eF",
+          "key_nonce": "RP5cWLzJH7fp1x5ZLl5pe/aQQHb7Tu/8"
         }
       ],
       "assignments": [
         {
           "assigned_by": "kevin",
-          "assignee": "laura",
+          "assignee": "heidi",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2131,14 +1877,14 @@
         {
           "actor": "kevin",
           "event": "assigned",
-          "target_user": "laura",
+          "target_user": "heidi",
           "details": {},
           "at_hours": -0.5
         }
       ],
       "notifications": [
         {
-          "user": "laura",
+          "user": "heidi",
           "type": "assigned",
           "actor": "kevin",
           "at_hours": -0.5,
@@ -2148,9 +1894,9 @@
     },
     {
       "team": "Security",
-      "created_by": "laura",
-      "ciphertext": "wY9mBgpFMWdhjyGXjlH2d7+XDzvobZRXh48W3VHo0RCb3WquGUyvNa7rHKRSc9v89qt1beZcy6BUydcVCJfzg0qI96OU0zRlPwARCrIrQpojFOxn5/7FRIVFunXevvmSYOjlymsiqtfFBq2ybxBk2Dg7IFOzAZACN9fKfRexaEDr1VcUYVq+n75F4tpc2Q==",
-      "nonce": "p5b6s84iDAb5mhhPKaVWPrRTs4R3G+7z",
+      "created_by": "dave",
+      "ciphertext": "ueP0uGEZ9law4j6Qn6nvq2mjQc50/4uKHb7IxnuDQWfZkdbiVsggxZ6JBeJJN4MZIAIRQZrFf4qIbGuCtkFQ309BEPHUeGui13DdB4nX7opIuHW1EyyzLJoWxSxyyC4F/cQxx5zlQvHKNo8lXMBKrHpA1j/CjhQVZBGf81A/29PCPMOoss71GxAiDiIcng==",
+      "nonce": "Z/yd29NgU2vAJvvh29yFotpBCpmigSUB",
       "start_offset_days": -6,
       "end_offset_days": -2,
       "priority": "medium",
@@ -2161,22 +1907,22 @@
       "delegation_count": 0,
       "keys": [
         {
-          "user": "laura",
-          "wrapped_by": "laura",
-          "encrypted_key": "ywW0iOtg8HJE9ss0tazWFOWkPNTGqQUeIuBqD7b+BJ/VmEdpVePIM+v+Jwy49Pa/",
-          "key_nonce": "oykl7J/uqx4n8W5ZltkfvTr5jJGQn0qQ"
+          "user": "dave",
+          "wrapped_by": "dave",
+          "encrypted_key": "hrcbwukCP301N6nOfUB96Jya3INnv1ClNtX7yst8sPbwPhx+bQG+sg579HXudgV6",
+          "key_nonce": "D0TboV74o1OiqJGauT8/oBjSYQ8wTDgA"
         },
         {
-          "user": "mike",
-          "wrapped_by": "laura",
-          "encrypted_key": "KncyJivpJdMkI4oDPCExTxj/eTjV+CZ+G5JtcqSCwjqu8DjZVcq1zo+opFfLGF/9",
-          "key_nonce": "CM49ydCXlGWfX0KvG+fwVbkro1jLJ94F"
+          "user": "heidi",
+          "wrapped_by": "dave",
+          "encrypted_key": "BllCaeLjrgZgqEwY4aTPgSkKDfw0xc5QoRauEPJTJSjKnYlWP5oSZu8snBrPp2CH",
+          "key_nonce": "HyLswTvW7fNkhgRASnoKJyhPCqLDa0uA"
         }
       ],
       "assignments": [
         {
-          "assigned_by": "laura",
-          "assignee": "mike",
+          "assigned_by": "dave",
+          "assignee": "heidi",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2185,38 +1931,220 @@
       ],
       "logs": [
         {
-          "actor": "laura",
+          "actor": "dave",
           "event": "created",
           "target_user": null,
           "details": {},
           "at_hours": -174
         },
         {
-          "actor": "laura",
+          "actor": "dave",
           "event": "assigned",
-          "target_user": "mike",
+          "target_user": "heidi",
           "details": {},
           "at_hours": -0.5
         }
       ],
       "notifications": [
         {
-          "user": "mike",
+          "user": "heidi",
           "type": "assigned",
-          "actor": "laura",
+          "actor": "dave",
           "at_hours": -0.5,
           "is_read": false
         }
       ]
     },
     {
-      "team": "Mobile",
-      "created_by": "grace",
-      "ciphertext": "4PhTrGwz+nOyNjzi8K6yjED/J1CQZjuzDsmSUg6DQh/Fx54GslLqBJ98uquht91o/3zAub2pKvdcAmye3wE5HZ/jzMlUO6DfC08DUDdvtqG7dntjqKsPu9Ncqe9R0AwIjSv2e4WGcXd5urjIyDBmAd+xBoyEiYqmzHVgwJVD5SuYt8g50J4d+Xg2TJjz9i5AVjOceP15I8PkvNvTL85gIw==",
-      "nonce": "bbPjeZDXLscV/NO+GtWWggtdFR8zIGPW",
-      "start_offset_days": -2,
-      "end_offset_days": 5,
+      "team": "QA Squad",
+      "created_by": "carol",
+      "ciphertext": "0Ci21mhT17RfrT7pX6Gt/hvO2G9w863OOFOPFrYN4f3PXP3Gw4BEWiD3OjiDhi1JAhtoWEYrMfNcbaxwJDWnBKU2f6eY4SEvoXWQx+p87/P9xc9zOY55yIh57n35D0ky5xe+NoGLO3G5Lo7/ouaQPltTNb5CFJOv4VgDa96U/74IUcNPPMJyCodq+pX5W9Ou9jMIqYONyf7dUCgt",
+      "nonce": "4B9TyIeuBcxrHzfowwnY/lkYNqCdeOAi",
+      "start_offset_days": -3,
+      "end_offset_days": 1,
       "priority": "high",
+      "status": "in-review",
+      "completed_by": null,
+      "completed_at_hours": null,
+      "created_at_hours": -102,
+      "delegation_count": 1,
+      "keys": [
+        {
+          "user": "carol",
+          "wrapped_by": "carol",
+          "encrypted_key": "LNyrgtahPnJ1XmsYE2Um/+XQVbO9XrDpBLKuSJ/HsrQDygFTp6/+szXZDmnK+Kqd",
+          "key_nonce": "sz9ywBV+3/kmayAQZB9Bhc6iSnpDQMP8"
+        },
+        {
+          "user": "peggy",
+          "wrapped_by": "carol",
+          "encrypted_key": "5Igve76qocbAkUJOu6ADizog73HoRPZwt6cAUr0Bf9OakqO9NKfFJ1sf2eSfEBrJ",
+          "key_nonce": "h1hiMVzVrERy2YNPkaUQhVclYhfzU0E2"
+        },
+        {
+          "user": "sybil",
+          "wrapped_by": "peggy",
+          "encrypted_key": "jVh5oe0rHIglAvIpUKWEyLbaDnU+/MUT/7uDkCCqhNQDIp3jHH1HcGsaAtZ92XQj",
+          "key_nonce": "EJQXYOFKiLN3zNOJQ3KlqJpdP7768Kir"
+        }
+      ],
+      "assignments": [
+        {
+          "assigned_by": "carol",
+          "assignee": "peggy",
+          "parent": null,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -76.63
+        },
+        {
+          "assigned_by": "peggy",
+          "assignee": "sybil",
+          "parent": 0,
+          "via_team": null,
+          "state": "working",
+          "at_hours": -51.25
+        }
+      ],
+      "logs": [
+        {
+          "actor": "carol",
+          "event": "created",
+          "target_user": null,
+          "details": {},
+          "at_hours": -102
+        },
+        {
+          "actor": "carol",
+          "event": "assigned",
+          "target_user": "peggy",
+          "details": {},
+          "at_hours": -76.63
+        },
+        {
+          "actor": "peggy",
+          "event": "delegated",
+          "target_user": "sybil",
+          "details": {},
+          "at_hours": -51.25
+        },
+        {
+          "actor": "sybil",
+          "event": "started",
+          "target_user": null,
+          "details": {},
+          "at_hours": -25.88
+        },
+        {
+          "actor": "sybil",
+          "event": "review-requested",
+          "target_user": null,
+          "details": {},
+          "at_hours": -0.5
+        }
+      ],
+      "notifications": [
+        {
+          "user": "peggy",
+          "type": "assigned",
+          "actor": "carol",
+          "at_hours": -76.63,
+          "is_read": true
+        },
+        {
+          "user": "sybil",
+          "type": "assigned",
+          "actor": "peggy",
+          "at_hours": -51.25,
+          "is_read": true
+        },
+        {
+          "user": "carol",
+          "type": "review-requested",
+          "actor": "sybil",
+          "at_hours": -0.5,
+          "is_read": false
+        }
+      ]
+    },
+    {
+      "team": "QA Squad",
+      "created_by": "carol",
+      "ciphertext": "x6dbz12ANsI1A8l598IVjKFlu4ZF6OrOxP6ZqxiQFfcu345vNi5DBRk7sQtVVVojOfZ/vOU2/fq+Gz44YySlkO+zbrDYbfLXFxwU56juGmUtlvILqsCxFh03RfdhCoz2CgUzeeL+tcywD8Gez3+u2Di31R3tbP6+t++pJm4Jl1NR/w==",
+      "nonce": "MqKsem4C0wptlma8fDpZ0Vqrc+t63/RC",
+      "start_offset_days": -4,
+      "end_offset_days": -1,
+      "priority": "high",
+      "status": "in-progress",
+      "completed_by": null,
+      "completed_at_hours": null,
+      "created_at_hours": -126,
+      "delegation_count": 0,
+      "keys": [
+        {
+          "user": "carol",
+          "wrapped_by": "carol",
+          "encrypted_key": "LjFjL9H8rHiTt8QutDgX97YdXhdLbkE0HO46imQ8bwApUqwv0Z+z8vi/+pwHCp9Y",
+          "key_nonce": "J+3cHM5iwZYk1+VUUqEAENDgl6jRe+Dp"
+        },
+        {
+          "user": "sybil",
+          "wrapped_by": "carol",
+          "encrypted_key": "ryzMUFt9JyH1Q4S0opT8aB5vdaeC/viRGdEHNuuvXnH8kdzSguGw6376go295iBd",
+          "key_nonce": "OU47ynaYpGovvS24WiMrf+RyOGuah2Hj"
+        }
+      ],
+      "assignments": [
+        {
+          "assigned_by": "carol",
+          "assignee": "sybil",
+          "parent": null,
+          "via_team": null,
+          "state": "working",
+          "at_hours": -63.25
+        }
+      ],
+      "logs": [
+        {
+          "actor": "carol",
+          "event": "created",
+          "target_user": null,
+          "details": {},
+          "at_hours": -126
+        },
+        {
+          "actor": "carol",
+          "event": "assigned",
+          "target_user": "sybil",
+          "details": {},
+          "at_hours": -63.25
+        },
+        {
+          "actor": "sybil",
+          "event": "started",
+          "target_user": null,
+          "details": {},
+          "at_hours": -0.5
+        }
+      ],
+      "notifications": [
+        {
+          "user": "sybil",
+          "type": "assigned",
+          "actor": "carol",
+          "at_hours": -63.25,
+          "is_read": true
+        }
+      ]
+    },
+    {
+      "team": "QA Squad",
+      "created_by": "carol",
+      "ciphertext": "bq62jsnmsdhKs/rDWe4KL80YNn57vfA1eAnFyV+r0IroOciEEzRqj2xFUFZ9ux4SqdVIi7xG+4zZRJipGCtlIzdrbjuqyUpMwIx4a0TKlyMClJldRyyFmMxGFQHhhy5UX1xh9e3OF/5+JJzfhNKixHmIf8PyOXXb5beHEEXZz1/5gQVU+bxAd///ZjNvWGcfnKOfUpQuIURZfHlszOKCias=",
+      "nonce": "Rop3DE6MFsti4MYK7NsY/ELCeKPRLl7R",
+      "start_offset_days": -2,
+      "end_offset_days": 2,
+      "priority": "medium",
       "status": "in-progress",
       "completed_by": null,
       "completed_at_hours": null,
@@ -2224,28 +2152,296 @@
       "delegation_count": 2,
       "keys": [
         {
+          "user": "carol",
+          "wrapped_by": "carol",
+          "encrypted_key": "YLUFR7XHhYm5A6F0Nq6osXdXZtaKC9SnwykPFgyysA1F1MfZJGuAuyFUIzQr5kzv",
+          "key_nonce": "Zss0e//nBOKWx7axx6Lvhjerx1E7B9DF"
+        },
+        {
+          "user": "peggy",
+          "wrapped_by": "carol",
+          "encrypted_key": "KrIlCkxepsmEe2sk8lLphQSmVVDCJoGPFJ0iwUQMfKi3Ur11aMBSFiFQnlqRk+si",
+          "key_nonce": "qj+6axFClbZso8DrSTCrQMnJeafV9Bw6"
+        },
+        {
+          "user": "sybil",
+          "wrapped_by": "peggy",
+          "encrypted_key": "ARg7+AkAOxRjABHp7A4KIF7NpgUl6wv/EKtRlBT2iNhaOZvenZ0D/vYzqGKTGrRY",
+          "key_nonce": "Kr4sMQ35YpdxN1VoAUJQCGy/eYauFlOV"
+        }
+      ],
+      "assignments": [
+        {
+          "assigned_by": null,
+          "assignee": "carol",
+          "parent": null,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -78
+        },
+        {
+          "assigned_by": "carol",
+          "assignee": "peggy",
+          "parent": 0,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -39.25
+        },
+        {
+          "assigned_by": "peggy",
+          "assignee": "sybil",
+          "parent": 1,
+          "via_team": null,
+          "state": "working",
+          "at_hours": -19.88
+        }
+      ],
+      "logs": [
+        {
+          "actor": "carol",
+          "event": "created",
+          "target_user": null,
+          "details": {},
+          "at_hours": -78
+        },
+        {
+          "actor": "carol",
+          "event": "delegated",
+          "target_user": "peggy",
+          "details": {},
+          "at_hours": -39.25
+        },
+        {
+          "actor": "peggy",
+          "event": "delegated",
+          "target_user": "sybil",
+          "details": {},
+          "at_hours": -19.88
+        },
+        {
+          "actor": "sybil",
+          "event": "started",
+          "target_user": null,
+          "details": {},
+          "at_hours": -0.5
+        }
+      ],
+      "notifications": [
+        {
+          "user": "peggy",
+          "type": "assigned",
+          "actor": "carol",
+          "at_hours": -39.25,
+          "is_read": true
+        },
+        {
+          "user": "sybil",
+          "type": "assigned",
+          "actor": "peggy",
+          "at_hours": -19.88,
+          "is_read": false
+        }
+      ]
+    },
+    {
+      "team": "Mobile",
+      "created_by": "grace",
+      "ciphertext": "edbImuJrFIHXeRkdaunvVK/Rgc5rmMpfynq3Xd/jVuMsYkvlwJY83viVReDziyXq58GIYQ+sapv6/O0Yx40Ce5rK7bLW4P73d/rKNF/nLdUxl1ObFUjQj4mdmo4Fr1tLtTm/NXO7f5KW2xA2Gc/KrpAue/XDeXlTQKOPh4t6sMOGo1BYTN9hOTZAp5dQ1aRxkgNWYfDdnea+Qk0q+HJ+",
+      "nonce": "tUzRTJQVG3eXCVuWU/Rq7DGZORFqdUHu",
+      "start_offset_days": -7,
+      "end_offset_days": -2,
+      "priority": "medium",
+      "status": "done",
+      "completed_by": "peggy",
+      "completed_at_hours": -42,
+      "created_at_hours": -198,
+      "delegation_count": 1,
+      "keys": [
+        {
           "user": "grace",
           "wrapped_by": "grace",
-          "encrypted_key": "Utj/rOy1TNBiRSuvEvyQ88pSkM3QWDkFMcSrcWGN7PynrMZVM5wQkzUBR/Wp3+rz",
-          "key_nonce": "MwLvStarG9lNNO4/kRcxQIy9prUuVUoI"
+          "encrypted_key": "eYBrw3fZnMFJY0J6JXENlWtJGJ4olTBcczHnRaYdLVH9xrkpZsABk+6YdoUPL9rk",
+          "key_nonce": "JF5LNecgpK387X5ZOGlEL6r2/OHuEYLT"
+        },
+        {
+          "user": "carol",
+          "wrapped_by": "grace",
+          "encrypted_key": "Ki/n84nUDaQJ/fZX81ifWGANt1AYbPP9jPewZB/SUAQfy68VUKtISXxeH78r3zt0",
+          "key_nonce": "+WAaNM6Fr79fiCufPafHPS/7J4tbkW6d"
+        },
+        {
+          "user": "peggy",
+          "wrapped_by": "grace",
+          "encrypted_key": "grHFLQvHqlcf/UNWxexHzZ56J0q4pdF/96OtEhz9z2HTNPJJlIieBiffrY2UrNaC",
+          "key_nonce": "t0rZfxDoF19u6wBvnNlMRryuDAtxtLc8"
+        },
+        {
+          "user": "sybil",
+          "wrapped_by": "grace",
+          "encrypted_key": "rQxios9goI/WvkqlQKMGQTFYi6jIX3V8B4lGkFwqQmaJUfIXzIRAXoTLvtiL2KIX",
+          "key_nonce": "xDm/FEQO/fk90+B1od1aboiyBJhKBT/8"
+        }
+      ],
+      "assignments": [
+        {
+          "assigned_by": null,
+          "assignee": "grace",
+          "parent": null,
+          "via_team": null,
+          "state": "delegated",
+          "at_hours": -198
+        },
+        {
+          "assigned_by": "grace",
+          "assignee": "carol",
+          "parent": 0,
+          "via_team": "QA Squad",
+          "state": "working",
+          "at_hours": -120
+        },
+        {
+          "assigned_by": "grace",
+          "assignee": "peggy",
+          "parent": 0,
+          "via_team": "QA Squad",
+          "state": "working",
+          "at_hours": -120
+        },
+        {
+          "assigned_by": "grace",
+          "assignee": "sybil",
+          "parent": 0,
+          "via_team": "QA Squad",
+          "state": "working",
+          "at_hours": -120
+        }
+      ],
+      "logs": [
+        {
+          "actor": "grace",
+          "event": "created",
+          "target_user": null,
+          "details": {},
+          "at_hours": -198
+        },
+        {
+          "actor": "grace",
+          "event": "delegated",
+          "target_user": "carol",
+          "details": {
+            "via_team": "QA Squad"
+          },
+          "at_hours": -120
+        },
+        {
+          "actor": "grace",
+          "event": "delegated",
+          "target_user": "peggy",
+          "details": {
+            "via_team": "QA Squad"
+          },
+          "at_hours": -120
+        },
+        {
+          "actor": "grace",
+          "event": "delegated",
+          "target_user": "sybil",
+          "details": {
+            "via_team": "QA Squad"
+          },
+          "at_hours": -120
+        },
+        {
+          "actor": "sybil",
+          "event": "started",
+          "target_user": null,
+          "details": {},
+          "at_hours": -81
+        },
+        {
+          "actor": "peggy",
+          "event": "completed",
+          "target_user": null,
+          "details": {},
+          "at_hours": -42
+        }
+      ],
+      "notifications": [
+        {
+          "user": "carol",
+          "type": "assigned",
+          "actor": "grace",
+          "at_hours": -120,
+          "is_read": true
+        },
+        {
+          "user": "peggy",
+          "type": "assigned",
+          "actor": "grace",
+          "at_hours": -120,
+          "is_read": true
+        },
+        {
+          "user": "sybil",
+          "type": "assigned",
+          "actor": "grace",
+          "at_hours": -120,
+          "is_read": true
+        },
+        {
+          "user": "grace",
+          "type": "completed",
+          "actor": "peggy",
+          "at_hours": -42,
+          "is_read": true
+        },
+        {
+          "user": "carol",
+          "type": "completed",
+          "actor": "peggy",
+          "at_hours": -42,
+          "is_read": true
+        },
+        {
+          "user": "sybil",
+          "type": "completed",
+          "actor": "peggy",
+          "at_hours": -42,
+          "is_read": true
+        }
+      ]
+    },
+    {
+      "team": "Mobile",
+      "created_by": "grace",
+      "ciphertext": "LzIyhuyqiKr45fj1M7FKJ1JThNzxgEuLJz+fqUtWRiz1u0r6Y8u6v0lz0pjCAoc2aZYE21nr7F1a16JxXL3V6CC7qIfi+iKLpMJ1fCYksZT9dwwTgzoj7rItRElTKqPCRzXFLG1lMg8mHyX9GAvvvu8RAwzWD9gKeBAZnkxcdTR2LF6XjJLUfk7HrKtGdarpsJH/dglyH5NN",
+      "nonce": "1JWh+HoVan7+1TvzbZ8GBSEK0DYXQ4Up",
+      "start_offset_days": -2,
+      "end_offset_days": 5,
+      "priority": "high",
+      "status": "in-progress",
+      "completed_by": null,
+      "completed_at_hours": null,
+      "created_at_hours": -78,
+      "delegation_count": 1,
+      "keys": [
+        {
+          "user": "grace",
+          "wrapped_by": "grace",
+          "encrypted_key": "efM0W8FPTCc6HG5PhFHEMO6s2gmBoirGxKO6B1/QXjP2RFSlZ2GDNMsSOevliopz",
+          "key_nonce": "5pJ7aRF8+Gfd7NSgiLijNzZhGh0bmJwI"
         },
         {
           "user": "nina",
           "wrapped_by": "grace",
-          "encrypted_key": "AWo6652vAYQBRWRDl14dQSv97X/RkhLV76DC+2nESWcOI6KUbZ8GnSubXADarKa4",
-          "key_nonce": "Qnv1YEVYoYl+MVNZncxE6Y4Bn8mMKgvP"
+          "encrypted_key": "PzNPgXMl9Q9MMbPnuSEOWXvAQPZ5wfqi7XrCnQ1vxouP03zKM964ZjJMr6kpGfj5",
+          "key_nonce": "BbS3cpniimexOEgj9hQtF5rTdChGI2Ed"
         },
         {
-          "user": "frank",
+          "user": "victor",
           "wrapped_by": "nina",
-          "encrypted_key": "hF1QjF8O7/AvBH62TeLk6UJQwxhN+FD7Vz1wYpPuUk+T+JrVvaaFr0pWjifQkSUe",
-          "key_nonce": "8PuYoXREOZvtLyuWKntyqZpV404H1ECi"
-        },
-        {
-          "user": "heidi",
-          "wrapped_by": "frank",
-          "encrypted_key": "Iy2TVigOaJWvznnqIP3uABOvY9cpzOGYcsnY6Msyr2lnoPa/n7tMgaqK01c0cqTC",
-          "key_nonce": "1YwU9nBTUzTMVHGBUxoKn2uXkVm2PuP2"
+          "encrypted_key": "KIQF1qjqWzVJiODIRUmqdqOAtzAlDlVA9Km/3ij6DnroGethpdkdjbCG2riC/CYW",
+          "key_nonce": "UBCi06SUEuYQdlth6mITEpoRLdIoFnnr"
         }
       ],
       "assignments": [
@@ -2255,23 +2451,15 @@
           "parent": null,
           "via_team": null,
           "state": "delegated",
-          "at_hours": -58.63
+          "at_hours": -52.17
         },
         {
           "assigned_by": "nina",
-          "assignee": "frank",
+          "assignee": "victor",
           "parent": 0,
           "via_team": null,
-          "state": "delegated",
-          "at_hours": -39.25
-        },
-        {
-          "assigned_by": "frank",
-          "assignee": "heidi",
-          "parent": 1,
-          "via_team": null,
           "state": "working",
-          "at_hours": -19.88
+          "at_hours": -26.33
         }
       ],
       "logs": [
@@ -2287,24 +2475,17 @@
           "event": "assigned",
           "target_user": "nina",
           "details": {},
-          "at_hours": -58.63
+          "at_hours": -52.17
         },
         {
           "actor": "nina",
           "event": "delegated",
-          "target_user": "frank",
+          "target_user": "victor",
           "details": {},
-          "at_hours": -39.25
+          "at_hours": -26.33
         },
         {
-          "actor": "frank",
-          "event": "delegated",
-          "target_user": "heidi",
-          "details": {},
-          "at_hours": -19.88
-        },
-        {
-          "actor": "heidi",
+          "actor": "victor",
           "event": "started",
           "target_user": null,
           "details": {},
@@ -2316,21 +2497,14 @@
           "user": "nina",
           "type": "assigned",
           "actor": "grace",
-          "at_hours": -58.63,
+          "at_hours": -52.17,
           "is_read": true
         },
         {
-          "user": "frank",
+          "user": "victor",
           "type": "assigned",
           "actor": "nina",
-          "at_hours": -39.25,
-          "is_read": true
-        },
-        {
-          "user": "heidi",
-          "type": "assigned",
-          "actor": "frank",
-          "at_hours": -19.88,
+          "at_hours": -26.33,
           "is_read": false
         }
       ]
@@ -2338,40 +2512,34 @@
     {
       "team": "Mobile",
       "created_by": "grace",
-      "ciphertext": "4GVWC2obD0yBU+yTDnuDITcSXPZm+Jx63j6Upv9XlI3FyPFaavJJnuvRJk5WlvTVbuwKlrgxa3wFQwAphGTgLee/LlT+UkJrnJTVKPOL9aMM0llkj7AFuYIxjoQH+LCuh6Wzd63OX4GB1IIs8e0eBBRhODfl/l2Q57dE1lBPGc40/I1YbtNDq4B9kUVFG6CZfbHiiIs=",
-      "nonce": "wdr5oBabORPE8+6gZwV5Huo0GtNbKQLb",
+      "ciphertext": "4yKliF7Wt17uSYgUeWhfrIO9sHQSs9jopiB6dZKeCxPKEfSC8tX71vdVk3wn+j9civ1X4KBvbsqtULO2TfPwHxn19GzlbZAxaogqqD2rNtC9yU+wBa+4l+2A2IWLpzRqpWX+G/8gTddueZF9QDW5YY7jTiJXnkdhpDWgIfI5TPpBs1P9WGe2J0HFtrQEGwBlww8ZJPM=",
+      "nonce": "Tr8Q31tTK//tldzLVaByPJ9C178r6gSG",
       "start_offset_days": -8,
       "end_offset_days": -3,
       "priority": "medium",
       "status": "done",
-      "completed_by": "judy",
+      "completed_by": "victor",
       "completed_at_hours": -66,
       "created_at_hours": -222,
-      "delegation_count": 1,
+      "delegation_count": 0,
       "keys": [
         {
           "user": "grace",
           "wrapped_by": "grace",
-          "encrypted_key": "H/voTFveA4QaUSDh8SdHMgxM8o/2AtG4lVWj0DJ23HG6qCddFZQfLPRRj/TFmONX",
-          "key_nonce": "ptK+mRRG/3BnWd8mVQt6XXIdaRVttpPY"
+          "encrypted_key": "2C5lTJW/OJKbusaewYQ+6J+HUyPAN6RZ06gY8CMLSJLwxD8/DUxiUgzUfWnFwcYt",
+          "key_nonce": "o9iXCzBpr14mX/Cu3Ex3sJiLDJuCpxru"
         },
         {
           "user": "nina",
           "wrapped_by": "grace",
-          "encrypted_key": "NElDY4YHgaFPeoRc9gtSSPYnHWJ/zIZ4tcLj8auKXPiedooNdiFjGRQpZrluyX2F",
-          "key_nonce": "o69Ybeh3IC4A1THh2xrCb4QtVMyLUnhE"
+          "encrypted_key": "3il4Xcsg2B5mpTYGgaeUO6JjD7sOxAGwyH8/r0s6d6q2EoDPo8jHSoRIhZac9k1l",
+          "key_nonce": "mJrLtYGRgydJES2PE2fmi38kLq0ZjHTa"
         },
         {
-          "user": "frank",
+          "user": "victor",
           "wrapped_by": "grace",
-          "encrypted_key": "JL9VQ5brAuFNJzTQDtC1L6PEd5W4Jz9J0pFTA5GohBg8TIViSS3Y4rmkTMpuVA7A",
-          "key_nonce": "cLYynWSCuKOi8dOvHPzoDrnNFLVH0nO6"
-        },
-        {
-          "user": "judy",
-          "wrapped_by": "nina",
-          "encrypted_key": "7VbgAWaou+VMuQv7gQpbWJ1dqTC7OkNFj3Lv78MOiAP/agBYf5w5++OOo0BmcBhS",
-          "key_nonce": "DIr50PSXlDYTmFaRj9U2sSb2zO0z+dI9"
+          "encrypted_key": "LmIdPU+boKfRVwKS6SDdxdXSqDomE13u06uBladl/nVZid1sdr9NxICTxfMLjWrl",
+          "key_nonce": "P1JhiQKSzvOq1hD4HHslFpk6K+5rYY7f"
         }
       ],
       "assignments": [
@@ -2380,24 +2548,16 @@
           "assignee": "nina",
           "parent": null,
           "via_team": null,
-          "state": "delegated",
-          "at_hours": -183
+          "state": "working",
+          "at_hours": -170
         },
         {
           "assigned_by": "grace",
-          "assignee": "frank",
+          "assignee": "victor",
           "parent": null,
           "via_team": null,
           "state": "working",
-          "at_hours": -183
-        },
-        {
-          "assigned_by": "nina",
-          "assignee": "judy",
-          "parent": 0,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -144
+          "at_hours": -170
         }
       ],
       "logs": [
@@ -2413,31 +2573,24 @@
           "event": "assigned",
           "target_user": "nina",
           "details": {},
-          "at_hours": -183
+          "at_hours": -170
         },
         {
           "actor": "grace",
           "event": "assigned",
-          "target_user": "frank",
+          "target_user": "victor",
           "details": {},
-          "at_hours": -183
+          "at_hours": -170
         },
         {
-          "actor": "nina",
-          "event": "delegated",
-          "target_user": "judy",
-          "details": {},
-          "at_hours": -144
-        },
-        {
-          "actor": "judy",
+          "actor": "victor",
           "event": "started",
           "target_user": null,
           "details": {},
-          "at_hours": -105
+          "at_hours": -118
         },
         {
-          "actor": "judy",
+          "actor": "victor",
           "event": "completed",
           "target_user": null,
           "details": {},
@@ -2449,41 +2602,27 @@
           "user": "nina",
           "type": "assigned",
           "actor": "grace",
-          "at_hours": -183,
+          "at_hours": -170,
           "is_read": true
         },
         {
-          "user": "frank",
+          "user": "victor",
           "type": "assigned",
           "actor": "grace",
-          "at_hours": -183,
-          "is_read": true
-        },
-        {
-          "user": "judy",
-          "type": "assigned",
-          "actor": "nina",
-          "at_hours": -144,
+          "at_hours": -170,
           "is_read": true
         },
         {
           "user": "grace",
           "type": "completed",
-          "actor": "judy",
+          "actor": "victor",
           "at_hours": -66,
           "is_read": true
         },
         {
           "user": "nina",
           "type": "completed",
-          "actor": "judy",
-          "at_hours": -66,
-          "is_read": true
-        },
-        {
-          "user": "frank",
-          "type": "completed",
-          "actor": "judy",
+          "actor": "victor",
           "at_hours": -66,
           "is_read": true
         }
@@ -2491,29 +2630,29 @@
     },
     {
       "team": "Mobile",
-      "created_by": "frank",
-      "ciphertext": "AQM7hbx2tvaCevVz76gjOytkDgDW9QVknz0rhb255KZWnkO0mvS6kicufgabMxLkyHWsd5p2aFBqLwmNDunMRRCL18eiXwMoialDOaFzfV6t3nE9BwfOMT8+V5trYPP6Y8gwj8boaGt3ZEzlAjhtJdYSxFFu6TzDA3pmEO6q0tm/3RBWl3BLAcFWbeLDDBWI/6YJg3APZh2f",
-      "nonce": "3sDO1zIJ+ii/e9793jHHcm8ht2bYsorq",
+      "created_by": "nina",
+      "ciphertext": "aM2cAifGkHaSzBXBNcRmHZ2W3Gw8riDqmTN1fbbHDNFr1Nn/Pt4ZU/lWoDhz80II4q1M37I68NIKe2qw4KoOzGGn+I9Aj3DTdK8m/+vCCA1v8Dc1M+dGfLriUJIYgMu8R686L6psB5Ui/hZq657/VA4eesF5Tw4JXqi78LMEp2f+dXq/gGdT3qfENpBdSsCtlPKlWtVMCAA4",
+      "nonce": "WCmhwuE+5QiYIG2tbRCMX/D6SEkzhTf2",
       "start_offset_days": -3,
       "end_offset_days": -2,
       "priority": "low",
       "status": "done",
-      "completed_by": "frank",
+      "completed_by": "nina",
       "completed_at_hours": -42,
       "created_at_hours": -102,
       "delegation_count": 0,
       "keys": [
         {
-          "user": "frank",
-          "wrapped_by": "frank",
-          "encrypted_key": "Lw+Jo8dSo1ITYVdu+czkk+5doJQ6r+k2+IiaYTdoGr2zHYc8TtdtgQiSA8SS+WD1",
-          "key_nonce": "pqiAPxni95v3fOtszL7iQ0ooD7RSI8wh"
+          "user": "nina",
+          "wrapped_by": "nina",
+          "encrypted_key": "QvtTd9d67FTlaCIQdqYg+A0hg6aRd5YgE6jIYoqWm7ClnatXBfwhc7NS+DJ/olOL",
+          "key_nonce": "vKiaZpvRZH6kU68S/vgZ6W3ghWFNIpwr"
         }
       ],
       "assignments": [
         {
           "assigned_by": null,
-          "assignee": "frank",
+          "assignee": "nina",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2522,21 +2661,21 @@
       ],
       "logs": [
         {
-          "actor": "frank",
+          "actor": "nina",
           "event": "created",
           "target_user": null,
           "details": {},
           "at_hours": -102
         },
         {
-          "actor": "frank",
+          "actor": "nina",
           "event": "started",
           "target_user": null,
           "details": {},
           "at_hours": -62
         },
         {
-          "actor": "frank",
+          "actor": "nina",
           "event": "completed",
           "target_user": null,
           "details": {},
@@ -2548,8 +2687,8 @@
     {
       "team": "Mobile",
       "created_by": "nina",
-      "ciphertext": "/gzb2NHb/RQlFY2ciD7DUvv3Qh2r8pFLVk5XY1jtWHQhW43P5EKu9O6D/wbHpUev8IDPRvMigoaE77RBGpszh6Qled/JYTL5tyNoG9wV2UIs4//sv1CWGnkVUtwV4W4CyooKt5wKaXZiwinbme3XMSN7GweIUu5JJUVw8osoh5r45j4DsLmC07XgzAiUOinabcXj2OM=",
-      "nonce": "7ZUbqiT9y07ov88yIWLBJ7swlYI52oay",
+      "ciphertext": "OejnVf+Dgm+SHg+BNKsRB3qTwp5PCUPf64kWqfKnvMJ7ufUCebMX3dVsek2AXscoQngz4IaSY3eov9eg55wRPUSWsHJqHRLgi2MHTxGU/RJz18/GbK4qyUwkjoXhxcEbMIaZ88hPe6p+GRYiswAHWTGcoZMPslbLr6WtRgkoq4nZUzgE2mDhnf+EyR2/SweYQCvjNag=",
+      "nonce": "6C92STv7yN/rxnB2c2ept3IjMjPJhCIi",
       "start_offset_days": 3,
       "end_offset_days": 10,
       "priority": "medium",
@@ -2562,20 +2701,20 @@
         {
           "user": "nina",
           "wrapped_by": "nina",
-          "encrypted_key": "KuakwIDrPiTGVI6LzHoC9TavgsRSgxwMUYNKnEflm0xbMjZ3mIFPiyW2totH8zAL",
-          "key_nonce": "8V2up4eAj3z5Ea8dVQJCrtUej4DYMb6p"
+          "encrypted_key": "sX9wc/9Y2ryCcUcrxK2C7ylIvtuVzCK2Qa6IULggpw5eeBhiwo9wzaTay1vOAt1N",
+          "key_nonce": "1Xxp9hg86+lJ+KmbnK+qD7porD0b1s58"
         },
         {
-          "user": "frank",
+          "user": "victor",
           "wrapped_by": "nina",
-          "encrypted_key": "DbIqlJ+3T9RzpdREUR3BBecKW2NEBi41nMZnZX/+6yUp4+6/J0uzgBwo1b88a77A",
-          "key_nonce": "nj8ytVq9sg/ej+NtGusrNnB6q0c5Weas"
+          "encrypted_key": "ubluTf1ZUTtNhKa1XmQUPeFUaleIg2UyH0tMIsyRdFPpT+6zM1yd0epzCeDNqEsk",
+          "key_nonce": "DbxE7DVygSi7ySzw4Jrp6H8rrKedLoWg"
         }
       ],
       "assignments": [
         {
           "assigned_by": "nina",
-          "assignee": "frank",
+          "assignee": "victor",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2593,14 +2732,14 @@
         {
           "actor": "nina",
           "event": "assigned",
-          "target_user": "frank",
+          "target_user": "victor",
           "details": {},
           "at_hours": -0.5
         }
       ],
       "notifications": [
         {
-          "user": "frank",
+          "user": "victor",
           "type": "assigned",
           "actor": "nina",
           "at_hours": -0.5,
@@ -2611,8 +2750,8 @@
     {
       "team": "Mobile",
       "created_by": "grace",
-      "ciphertext": "apWFpC2Xup/sYFOV2OjIDHDchEpqnqPBtS4+8sQcDfOwN43JTe9rPygIJoAYivrebDNiYVApBejdq01j+UF2b1EIw4z0Ntat00kA+JWZhHH1z999z8PPkxJh7qXckLbb6Q+h/wry9wfQ2vaUZavOf+sVNX5lM5e+DpQowGMWIHCgrDUw1mgtnt4i9D/52O/mWFwMlDI=",
-      "nonce": "8TpUOd/czq/LO2XhZ6kDSHdH6uslwEV6",
+      "ciphertext": "78jpA0T7RsUwJfMvm3EVlrkZQwlU3+43VQ3CQ8JbWpHlYlzuf0GEVtSSFwqPtLaNa41WJnDCoFiNbnlJYRyHpgMn75p1F9wNMH+GEKjFClqs3W05eSMWFhTeUvoP+WEHvEw42AOGmqVmrK8NckrViCrBAoh4OpMUo8EJBVDZNm6ovnhHSEJrF4rATcyWVPPdr6U2egI=",
+      "nonce": "0vzM7Z71qmbXnaXCT1VDYWXfU3pkUysh",
       "start_offset_days": 10,
       "end_offset_days": 24,
       "priority": "medium",
@@ -2625,20 +2764,20 @@
         {
           "user": "grace",
           "wrapped_by": "grace",
-          "encrypted_key": "fUqwsY+EjWFA5p0zJT8RLVZ1vRBauRuOY+g+VNkNaAGCpeY7Bu0XS/GGi0GFLoqz",
-          "key_nonce": "gKw095ztvdipip+VGbCQ5CeF1OUz8uJ0"
+          "encrypted_key": "5untDATISunRE0G4Xi4MUad0N3vrS3NMoO3WOjsya3nKy8+M7SxNJiMpwPTIuktr",
+          "key_nonce": "dPugULMuaTZfGp1dTXQ8KlxdntZg1Mr6"
         },
         {
           "user": "nina",
           "wrapped_by": "grace",
-          "encrypted_key": "6yRg5+mZ0xaJpCnRcS4FRHZGZ02QR0w00fWnBa55tNNBQ2nsTGbZi85pAWJJ1GCX",
-          "key_nonce": "Vp4UpTrylbfTCbJWcaP3BL0kM1S0JRl0"
+          "encrypted_key": "yr/Ed+RVWLeyg3oDFWmrQJRWGeLyefY2GzyA4rnkqi0ES/kyQfVpH4CpiU+FxiJ/",
+          "key_nonce": "YhTX8yKKZgryig3Q6l4FEfh7nGZ6rW2Q"
         },
         {
-          "user": "ivan",
+          "user": "victor",
           "wrapped_by": "grace",
-          "encrypted_key": "0QIVVLAL0749Ot/rqI4UiZ0KqDd5Qjvuwjgrz2PRXtQR61i501mIuItTw8Pol+X7",
-          "key_nonce": "n9gO4BdRdD0jfaWLhmFZ6XkXomeQYrCb"
+          "encrypted_key": "tT1ylnrRH5DxZYqgbkX5R6Bq2XdmByaz9tg9iLUt01++Jg3N/dc+I463dbGwlrUq",
+          "key_nonce": "e2GKKd0zc6sGUjvcycqnQgGVO5+Q74wD"
         }
       ],
       "assignments": [
@@ -2652,7 +2791,7 @@
         },
         {
           "assigned_by": "grace",
-          "assignee": "ivan",
+          "assignee": "victor",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2677,7 +2816,7 @@
         {
           "actor": "grace",
           "event": "assigned",
-          "target_user": "ivan",
+          "target_user": "victor",
           "details": {},
           "at_hours": -0.5
         }
@@ -2691,7 +2830,7 @@
           "is_read": false
         },
         {
-          "user": "ivan",
+          "user": "victor",
           "type": "assigned",
           "actor": "grace",
           "at_hours": -0.5,
@@ -2702,8 +2841,8 @@
     {
       "team": "Design",
       "created_by": "erin",
-      "ciphertext": "Xf78tCB4vfG/k0BvPHKhDKnB41r32sV2HtilFeVtr84czKooYGq/S6lhJBWe6+ItwyZPxsTZs5IQTjj3mJDZl1AsSZZBKJsyI/PAqsfcXckxxfzBDTsWBXeVLKDHo78e0dN/vVNo0mGACrDelBi0/b1neBcLPStQk1hkJu4cFzBDAC0vV9phEN/tEGZ6YQRQdiFgBP5caa4=",
-      "nonce": "e21/KYQVatQBeGzodc2D1fZwNxaJRQV/",
+      "ciphertext": "Zfo3J7NA71mPNRpIZ5pGW2a/L2Sn+qcYr5jZPtXJ/0ZTTXpx95d4+XxUGxxYwbRJgxPbUwAgd2nm6bT9e8T1ZDK7ObsZHLkBkSom/iUucN5s1FOpJBPkc32ypvjUttjHRd3pcdtez/mUcbVqy8L279MjoP9YFLOqcBlOj8/uiIL0aJSJLPm8gSiT10Ya84CHiE9X23IGXNE=",
+      "nonce": "iGF6uReJgHwKCqW3c4IYuHvps11sH603",
       "start_offset_days": -3,
       "end_offset_days": 2,
       "priority": "medium",
@@ -2716,26 +2855,26 @@
         {
           "user": "erin",
           "wrapped_by": "erin",
-          "encrypted_key": "LeNL6sN+HqnrPA8eFGZfrwroefxR4DYe6X+g4Ap5HcSRPEJ9P99MmZhJjFJGoXTH",
-          "key_nonce": "Rz0g6uee2U8unQCKFy5VNETSlenq8AxM"
+          "encrypted_key": "3rzTbkxa6688hkktwgtrlkOs0BJjuUFCDR+OQiukDXm+LPh2IHC5srh03xZoNVtX",
+          "key_nonce": "xe4VUlxuLn5jYP9j2VroYLcw14/UqULP"
         },
         {
-          "user": "alice",
+          "user": "ivan",
           "wrapped_by": "erin",
-          "encrypted_key": "SuUEbAxXVxBXwFkdR/SgcgCOsG7PiJS4tziZQBhr/m3NfNV4xVtYtbg9GBImbkzC",
-          "key_nonce": "qRPJEaqZ2bYn5EC5DLi4FDts6xNntZWx"
+          "encrypted_key": "Vr4PivfnMMMycz9At8hyx+ja7Eh+ZLEbCa0uKgmiWp6gs/dr6K4Hs1/MsZTafz8p",
+          "key_nonce": "ARruti/yXKHa9e87EJLmwlDrA3vx4ORG"
         },
         {
-          "user": "carol",
+          "user": "judy",
           "wrapped_by": "erin",
-          "encrypted_key": "jgnlLqzMev5NfEA21C1/ENfBv7ab8jd1xTcwhRY8iAynfRApViI4F8nUasDh1uU5",
-          "key_nonce": "fPPgX1j8U1A/cKZ8ch5CaLaSpfcPl/VG"
+          "encrypted_key": "VpjV1IdVOWLpmPpyhqGEUyi1BGJc++xu1Pd5kv94RsEZQQSqCXXruF/uVBi1jWEt",
+          "key_nonce": "jkdYFbJkAV9pTJnCmVPQHvyqA5uLefty"
         }
       ],
       "assignments": [
         {
           "assigned_by": "erin",
-          "assignee": "alice",
+          "assignee": "ivan",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2743,7 +2882,7 @@
         },
         {
           "assigned_by": "erin",
-          "assignee": "carol",
+          "assignee": "judy",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -2761,26 +2900,26 @@
         {
           "actor": "erin",
           "event": "assigned",
-          "target_user": "alice",
+          "target_user": "ivan",
           "details": {},
           "at_hours": -68.17
         },
         {
           "actor": "erin",
           "event": "assigned",
-          "target_user": "carol",
+          "target_user": "judy",
           "details": {},
           "at_hours": -68.17
         },
         {
-          "actor": "carol",
+          "actor": "judy",
           "event": "started",
           "target_user": null,
           "details": {},
           "at_hours": -34.33
         },
         {
-          "actor": "alice",
+          "actor": "ivan",
           "event": "review-requested",
           "target_user": null,
           "details": {},
@@ -2789,14 +2928,14 @@
       ],
       "notifications": [
         {
-          "user": "alice",
+          "user": "ivan",
           "type": "assigned",
           "actor": "erin",
           "at_hours": -68.17,
           "is_read": true
         },
         {
-          "user": "carol",
+          "user": "judy",
           "type": "assigned",
           "actor": "erin",
           "at_hours": -68.17,
@@ -2805,7 +2944,7 @@
         {
           "user": "erin",
           "type": "review-requested",
-          "actor": "alice",
+          "actor": "ivan",
           "at_hours": -0.5,
           "is_read": false
         }
@@ -2814,8 +2953,8 @@
     {
       "team": "Design",
       "created_by": "erin",
-      "ciphertext": "imot8llhw99AE27WglVcRiXodDEuyX7wQ5T86PuD6WmhyDd+vdH8yoCdkRrnwxEHPRrEzJQH2rYv3/u2+n1qToN/7YgAr9kTw68CD1ULgPGTHqm+XLLreqgKBQ0GShAQFTYrnVWDNStRT/DxU1DYayFy2+HzvgF0jmUKp8Vsd/6WQA==",
-      "nonce": "bCKadJXbfnstBNxzJw+ACgSCyH4j5dyR",
+      "ciphertext": "6xgjGuPWJTMu2WUBPu8g/V9VhxMvQenWgtE3lSNKdKJ8wxPaBpLkzwwSBhuN1vXVTk9+LcvqfuN2fW6W3uTOPAPu2VXu8HW6j2kv4UIkLyXkODlavT37608fYHHzGXgrGEtrRXA9PXZPZpMG3MvaEWfy4aZbaNgIvmdnVqnlqHpnbA==",
+      "nonce": "qGjEN8qfLBeflbPV14UnrVJRK7GA2HyV",
       "start_offset_days": -1,
       "end_offset_days": 3,
       "priority": "medium",
@@ -2828,26 +2967,20 @@
         {
           "user": "erin",
           "wrapped_by": "erin",
-          "encrypted_key": "9KQBQ13KuViEymyGkTq59gjhg2UOsZhIcsPC8N+6I1NU7VAC6S9QqQ8ra4e+IcFG",
-          "key_nonce": "U09VfvenrvLZXe+76WDBJfd8fjdq5xRV"
+          "encrypted_key": "id7dSsGsSuVfGLvUolZG26YDamRM05QMsqjkF5xBtcr0pLmGInRAyiZQ0SjCO9cd",
+          "key_nonce": "zzPinETbyV+KJusz+g39WlKJLe2ZSdE/"
         },
         {
           "user": "ivan",
           "wrapped_by": "erin",
-          "encrypted_key": "0hwOyXf6gA5SH+vnL4YYatEv1hMLmwcF//HF0zMWZfebgWjCkvK+7pLUP62hIgSy",
-          "key_nonce": "mv/KQcL/9rscOXVWXGR/HhOUcurDDNaD"
+          "encrypted_key": "6mYmnkJO/9LnOK7NKl3v5kNcN3GTg0tPtKQeW7EAPrb00z4OXY2ZxYbe6D1ysHL+",
+          "key_nonce": "qt0/g4a5DfUcrJBs7+NBaZmsb2JjYNt1"
         },
         {
           "user": "judy",
           "wrapped_by": "ivan",
-          "encrypted_key": "yqm/ov9F1HKxGvj9KPRM9aYXmTgVIwNdrdA7njgnsUrL0gEKKRoZm/mP3ezxyq7x",
-          "key_nonce": "LOEONvVgik1zDoHftoT/kWrsehjoNeR/"
-        },
-        {
-          "user": "carol",
-          "wrapped_by": "ivan",
-          "encrypted_key": "dewyP2I4w5uZYHqOqcG4VZZvHJ8oLMXFMerH6hD0lQdrGFU1/kOAUngRqNohEHMm",
-          "key_nonce": "Qg47CB+WhPuyAuzbgC6vZgPC6XHeaLpc"
+          "encrypted_key": "8TkHmK8c4kLZjKISQTg+MacsKiC4MwDDRpy1GG2jimYgODz6N3cDQx3A8GAHx9/i",
+          "key_nonce": "HRwR3wQX2EBPBs70dtddjEXv0XULDOAm"
         }
       ],
       "assignments": [
@@ -2862,14 +2995,6 @@
         {
           "assigned_by": "ivan",
           "assignee": "judy",
-          "parent": 0,
-          "via_team": null,
-          "state": "working",
-          "at_hours": -18.33
-        },
-        {
-          "assigned_by": "ivan",
-          "assignee": "carol",
           "parent": 0,
           "via_team": null,
           "state": "working",
@@ -2895,13 +3020,6 @@
           "actor": "ivan",
           "event": "delegated",
           "target_user": "judy",
-          "details": {},
-          "at_hours": -18.33
-        },
-        {
-          "actor": "ivan",
-          "event": "delegated",
-          "target_user": "carol",
           "details": {},
           "at_hours": -18.33
         },
@@ -2927,21 +3045,14 @@
           "actor": "ivan",
           "at_hours": -18.33,
           "is_read": false
-        },
-        {
-          "user": "carol",
-          "type": "assigned",
-          "actor": "ivan",
-          "at_hours": -18.33,
-          "is_read": false
         }
       ]
     },
     {
       "team": "Design",
       "created_by": "ivan",
-      "ciphertext": "HXwtmIMlSesz62xzWueH6UZsIHCHwR9v6CHv3xSLaVqIrxrYYkrjAjZFhI5g+tPRk0Gw/NN2VVTbptnf2KmFfd9/0hA/Exf8vd5WhdOJbuMmjD7kdHjokaYVvwmsWk5Kytd3xKJ9d3TYsuT66NeiN14uTgLEx3UxSxchrV0z1cLWeJwikb1JVRNwfnCAwzo=",
-      "nonce": "zu/P8IG3BbxMACvczAVkdh5kipHaZH2G",
+      "ciphertext": "X3pXkknPAZ4v4JhULHFp5O1R7n77YzTMK+uDoB75zWQK2Dg0SWKkRVlcEQeBx0qCqA/tTAYv5pKt+FCN7QbOsHYwHvzG1PaK+LpsIigv73AgfOGng1smq6T3yPEC8liJjj3sN8nkO0vkAnQGRYKvIi4xQKCVWZLwlYsHY/lEUra8g/vjtWzyE46R1MO2Ui4=",
+      "nonce": "qGR+D52YvAo+PsYKoqXzutij4u/aRj+T",
       "start_offset_days": 4,
       "end_offset_days": 12,
       "priority": "low",
@@ -2954,14 +3065,14 @@
         {
           "user": "ivan",
           "wrapped_by": "ivan",
-          "encrypted_key": "tkSy/fiuHaAvuK9o3+P1Mn5ZqwtNJxFZr2Zcw5MwSVV+NybJfvMVWn6OLXNRKp7f",
-          "key_nonce": "Qdcx2afmg/8hygQjti0MbXak0jeYAef+"
+          "encrypted_key": "AHK5KBqSwgagpI8ZRSPR8mzaogbFgzCv/0WK2obTCYPB5JKRBys1RgjH6OMoEH20",
+          "key_nonce": "eR+lImTYDBt2mpSkwBwMNrctrnDdm6dJ"
         },
         {
           "user": "judy",
           "wrapped_by": "ivan",
-          "encrypted_key": "yo8stKkAyyA/tbjIzHgwxLGKMU15Aj/INdpL0JaxDpU2ijQqgER70f+PLoi1TB4P",
-          "key_nonce": "7di460/g4A4rCQt/TsTCloQk/X0fdMWM"
+          "encrypted_key": "hkDppCRQOqX/gZNYaT5KzxCsFekqcVo5D3QiZ02hBFft2DP4gwwQeonNB5VomlZO",
+          "key_nonce": "NTtM13uDEtqLXFZC2Rdjzjd0uzmI9dQW"
         }
       ],
       "assignments": [
@@ -3002,35 +3113,35 @@
     },
     {
       "team": "Design",
-      "created_by": "judy",
-      "ciphertext": "5fAPe8Erz000qzLICpNf7qbFbYaMQGdPTyclQ5zoWbyIXv48ik6f8PH4uQeGab+jm9iYFRHk8vhf2R/EvmTxSGNOKe+/mio+doWB7xB6aO38zDYz34rNUl59J6/rGXNp57YTaTGDRxscMCS7T7PF1jdKvRty30IEWUKNV5xFUQ==",
-      "nonce": "3mlM+x5z/D18hKGasUbC++WuqN2Mm3C1",
+      "created_by": "erin",
+      "ciphertext": "ZuFcnygiqZ0SnA2lCP8pSiuoN3cES9xPYVWsh1f1LCdiEciwVWdDcxVltiUoUpQoKkGVajJz0cau7lZZFjkwJMFnyPxtmCwEB085otryQckjxx6WMWrZ/NuJOeOiZeL6lCR5Jswj5Oc09MHzjVVmQY8epGf4tFp0z39WicVscw==",
+      "nonce": "xopakmBJqL+GTuJJ3bM+J3R3sH5zUJhB",
       "start_offset_days": -12,
       "end_offset_days": -9,
       "priority": "low",
       "status": "done",
-      "completed_by": "carol",
+      "completed_by": "judy",
       "completed_at_hours": -210,
       "created_at_hours": -318,
       "delegation_count": 0,
       "keys": [
         {
-          "user": "judy",
-          "wrapped_by": "judy",
-          "encrypted_key": "1oito5SiiwpIpvvVR8+gFbonK4t9Tiy37DkcUDhzzUIlWDopjxtSu6sXurMEkuuu",
-          "key_nonce": "DCinnNZnucYrrVyzfvEhmR4kMjfjd6gh"
+          "user": "erin",
+          "wrapped_by": "erin",
+          "encrypted_key": "KInLqpHTI7lxe1QWedu6sYpCIhfUN0h693+YHj6j3Rnq08tbVruMPNExKpbZ/uxp",
+          "key_nonce": "m/bWyVhyo14gphd5st+n2d5tI0U74qwU"
         },
         {
-          "user": "carol",
-          "wrapped_by": "judy",
-          "encrypted_key": "rqDMxNAw8KlhwadL/BTdABYEIP1tq80cQ1KYZhZpox+mmXmjR0GgvA2UuK6cdtXd",
-          "key_nonce": "PiGXL2tWE0DjJmSo9XP8BcumfWyNOHaU"
+          "user": "judy",
+          "wrapped_by": "erin",
+          "encrypted_key": "tXUtH9kAlbTWuzCZaIV8m4Kd+NffkMl23EwQKTSZx//ZF1lmI97NKGCJm7deg8d2",
+          "key_nonce": "oC2ug1TiGE3P+wLOu4TeaiJnGYMS6Xf0"
         }
       ],
       "assignments": [
         {
-          "assigned_by": "judy",
-          "assignee": "carol",
+          "assigned_by": "erin",
+          "assignee": "judy",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -3039,28 +3150,28 @@
       ],
       "logs": [
         {
-          "actor": "judy",
+          "actor": "erin",
           "event": "created",
           "target_user": null,
           "details": {},
           "at_hours": -318
         },
         {
-          "actor": "judy",
+          "actor": "erin",
           "event": "assigned",
-          "target_user": "carol",
+          "target_user": "judy",
           "details": {},
           "at_hours": -282
         },
         {
-          "actor": "carol",
+          "actor": "judy",
           "event": "started",
           "target_user": null,
           "details": {},
           "at_hours": -246
         },
         {
-          "actor": "carol",
+          "actor": "judy",
           "event": "completed",
           "target_user": null,
           "details": {},
@@ -3069,16 +3180,16 @@
       ],
       "notifications": [
         {
-          "user": "carol",
+          "user": "judy",
           "type": "assigned",
-          "actor": "judy",
+          "actor": "erin",
           "at_hours": -282,
           "is_read": true
         },
         {
-          "user": "judy",
+          "user": "erin",
           "type": "completed",
-          "actor": "carol",
+          "actor": "judy",
           "at_hours": -210,
           "is_read": true
         }
@@ -3086,9 +3197,9 @@
     },
     {
       "team": "Design",
-      "created_by": "carol",
-      "ciphertext": "Fmu81R/C0FqQXhg9bKg9x6S1BUXTQGP2syagJNcx8pCRuGDrFSxyR0aTzGtfrDfuSgvbcYnJc3hCHtnMroCXFDXXEmszQGg9cspQolsgsTjRAtm2PynmNngOm8R2GOxjkZVlpYff9pZS77y/gzSMWISQH8fD+Mlzy3Tv+H1/CQ0vJgbvxKbZTyl/4bG0",
-      "nonce": "2HqKw1MfhMQ3UKZVb8sqTV9mwO0Pa1af",
+      "created_by": "judy",
+      "ciphertext": "6yA6iPfxsxlG7931V1L/rwVWjInjehNmAp3gmJ+ekr0Gh3zSq1MiBfRsH3TJLfu+6wsTFsMinlHpQW01/JfzCuPMdDG5tNBhJkXRClOM4Av90mRRGNLEyrMPijvDh2MnGliWRf9WzK2XK20BYEk9jAlyvyvuTqRx4dcMqkm1aqhvGqHeZL8USaYoCCvR",
+      "nonce": "+3aD7FerhKPbEXmjmNp0cTbbn4a7lcfQ",
       "start_offset_days": 0,
       "end_offset_days": 0,
       "priority": "low",
@@ -3099,16 +3210,16 @@
       "delegation_count": 0,
       "keys": [
         {
-          "user": "carol",
-          "wrapped_by": "carol",
-          "encrypted_key": "LbsYbEpg4sPaeZ59/oXAa0ZnOaafXQhE/VGq3ynhfyRvuSl06mkMelEYszkbct7K",
-          "key_nonce": "OePdVTC0fuoZ28wbrwqTZgfuQKU/JeLW"
+          "user": "judy",
+          "wrapped_by": "judy",
+          "encrypted_key": "nwQeW1thwBnrr36MvX9Ku9NmWwSswLuOu/2QlS3r77rsusiaBWldAzApXHwUyx+Z",
+          "key_nonce": "u5iDFX2Ygg1q4krSAFTjTkKiSUuSqiAF"
         }
       ],
       "assignments": [
         {
           "assigned_by": null,
-          "assignee": "carol",
+          "assignee": "judy",
           "parent": null,
           "via_team": null,
           "state": "working",
@@ -3117,7 +3228,7 @@
       ],
       "logs": [
         {
-          "actor": "carol",
+          "actor": "judy",
           "event": "created",
           "target_user": null,
           "details": {},
