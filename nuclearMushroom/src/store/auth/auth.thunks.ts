@@ -11,7 +11,10 @@ import type { AuthUserApiResponse } from '@/services/api/api.types';
 import { loginAccount, logoutAccount, registerAccount } from '@/services/api/auth.api';
 import type { AppThunk } from '@/store';
 import { fetchTasks } from '@/store/tasks/tasks.thunks';
+import { teamsCleared } from '@/store/teams/teams.slice';
+import { fetchTeams } from '@/store/teams/teams.thunks';
 import { clearUser, setUser } from '@/store/user/user.slice';
+import { fetchUser } from '@/store/user/user.thunks';
 
 import { type AuthUser, clearAuthSession, setAuthSession } from './auth.slice';
 
@@ -83,6 +86,7 @@ export const hydrateAuthSession = (): AppThunk<Promise<boolean>> => async (dispa
       await secureSessionStorage.clearSession();
       dispatch(clearAuthSession());
       dispatch(clearUser());
+      dispatch(teamsCleared());
       return false;
     }
 
@@ -106,6 +110,7 @@ export const hydrateAuthSession = (): AppThunk<Promise<boolean>> => async (dispa
   } catch {
     dispatch(clearAuthSession());
     dispatch(clearUser());
+    dispatch(teamsCleared());
     return false;
   }
 };
@@ -153,10 +158,13 @@ export const registerUserThunk =
           email: authUser.email,
           username: authUser.username,
           publicKey: authUser.publicKey,
-          role: 'Member',
+          // Filled in by `fetchUser` (`GET /user/`) right after.
+          role: '',
           imageUrl: '',
         }),
       );
+      void dispatch(fetchUser());
+      void dispatch(fetchTeams());
       void dispatch(fetchTasks());
       return authUser;
     } catch (error) {
@@ -223,10 +231,13 @@ export const loginUserThunk =
           email: authUser.email,
           username: authUser.username,
           publicKey: authUser.publicKey,
-          role: 'Member',
+          // Filled in by `fetchUser` (`GET /user/`) right after.
+          role: '',
           imageUrl: '',
         }),
       );
+      void dispatch(fetchUser());
+      void dispatch(fetchTeams());
       void dispatch(fetchTasks());
       return authUser;
     } catch (error) {
@@ -263,10 +274,12 @@ export const logoutUserThunk = (): AppThunk<Promise<void>> => async (dispatch, g
   await localAuditLogger.log('LOGOUT', { actorEmail });
   dispatch(clearAuthSession());
   dispatch(clearUser());
+  dispatch(teamsCleared());
 };
 
 /** Resets auth state when background token refresh fails and SecureStore is wiped. */
 export const handleSessionExpiredThunk = (): AppThunk => (dispatch) => {
   dispatch(clearAuthSession());
   dispatch(clearUser());
+  dispatch(teamsCleared());
 };

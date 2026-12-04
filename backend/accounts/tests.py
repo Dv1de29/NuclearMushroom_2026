@@ -452,6 +452,42 @@ class AccountsAuthTestCase(APITestCase):
         )
         self.assertEqual(missing_res.status_code, 404)
 
+    def test_current_user_profile_requires_auth_and_returns_only_public_fields(self):
+        payload = _register_payload(email='dana@example.com', username='dana')
+        reg_res = self.client.post('/api/auth/register', payload, format='json')
+        self.assertEqual(reg_res.status_code, 201)
+        user_id = reg_res.json()['user']['id']
+        access = reg_res.json()['access']
+
+        # Unauthenticated -> 401
+        self.assertEqual(self.client.get('/api/user/').status_code, 401)
+
+        # Role and photo start empty; both paths and both prefixes work.
+        for path in ('/user', '/user/', '/api/user', '/api/user/'):
+            res = self.client.get(path, HTTP_AUTHORIZATION=f'Bearer {access}')
+            self.assertEqual(res.status_code, 200, path)
+            self.assertEqual(
+                res.json(),
+                {
+                    'id': user_id,
+                    'username': 'dana',
+                    'email': 'dana@example.com',
+                    'public_key': payload['public_key'],
+                    'role': '',
+                    'image_url': '',
+                },
+            )
+
+        # Set values come back, and no key backup or secret ever does.
+        User.objects.filter(pk=user_id).update(
+            role='UX/UI Designer', image_url='https://example.com/dana.png'
+        )
+        body = self.client.get('/api/user/', HTTP_AUTHORIZATION=f'Bearer {access}').json()
+        self.assertEqual(body['role'], 'UX/UI Designer')
+        self.assertEqual(body['image_url'], 'https://example.com/dana.png')
+        for secret in ('encrypted_private_key', 'private_key_nonce', 'password', 'auth_secret'):
+            self.assertNotIn(secret, body)
+
     def test_caddy_x_forwarded_for_throttling_num_proxies_1(self):
         # 10 login attempts per minute per real client IP (rightmost XFF entry behind Caddy)
         bad_login = {'email': 'nobody@example.com', 'auth_secret': _b64(32, 0xAA)}

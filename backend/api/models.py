@@ -6,12 +6,11 @@ Users and the server AuditLog live in the `accounts` app.
 
 Encryption boundary: the server never sees task titles, descriptions or
 task keys. Those columns hold Standard Base64 written by the phone. Team,
-dates, priority, status and progress stay plaintext so the server can sort
+dates, priority and status stay plaintext so the server can sort
 and filter by them.
 """
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -98,9 +97,6 @@ class Task(models.Model):
         max_length=10, choices=Priority.choices, default=Priority.MEDIUM
     )
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.TODO)
-    progress = models.PositiveSmallIntegerField(
-        default=0, validators=[MaxValueValidator(100)]
-    )
 
     # Delegations made so far, for the whole task. A hand-off to a group
     # counts as one. Increment with F() inside a transaction so two
@@ -122,9 +118,6 @@ class Task(models.Model):
     class Meta:
         ordering = ['end_date', 'id']
         constraints = [
-            models.CheckConstraint(
-                condition=Q(progress__lte=100), name='task_progress_max_100'
-            ),
             models.CheckConstraint(
                 condition=Q(delegation_count__lte=3), name='task_max_3_delegations'
             ),

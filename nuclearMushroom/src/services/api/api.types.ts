@@ -8,36 +8,73 @@ export interface HealthApiResponse {
   status: 'ok';
 }
 
-/** `GET /user/` — the current user. */
+/** `GET /user/` — the signed-in user's profile. `role` and `image_url` are `''` until set. */
 export interface UserApiResponse {
+  id: number;
   username: string;
   email: string;
+  public_key: string;
   role: string;
   image_url: string;
 }
 
 /** Someone on a task, inside `TaskApiResponse`. */
 export interface TaskPersonApiResponse {
-  id: string;
+  id: number;
   username: string;
   image_url: string | null;
 }
 
 /** One task, in `GET /tasks/`. */
 export interface TaskApiResponse {
-  id: string;
+  id: number;
   title: string;
   description: string;
   priority: 'high' | 'medium' | 'low';
   status: 'todo' | 'in-progress' | 'in-review' | 'done';
-  /** 0–100. */
-  progress: number;
   team_name: string;
   owner: TaskPersonApiResponse;
   participants: TaskPersonApiResponse[];
   /** First and last day, ISO dates like `2026-08-25`, both included. Equal for a one-day task. */
   start_date: string;
   end_date: string;
+}
+
+/** `PATCH /tasks/<id>/` body: only the fields being changed. */
+export type UpdateTaskApiRequest = Partial<
+  Pick<
+    TaskApiResponse,
+    | 'title'
+    | 'description'
+    | 'priority'
+    | 'status'
+    | 'team_name'
+    | 'start_date'
+    | 'end_date'
+  >
+>;
+
+/**
+ * `POST /tasks/` body. Title and description travel only encrypted (`ciphertext` +
+ * `nonce`); `keys` holds the task key locked for you and for each assignee.
+ * The server sets the id and the owner (the signed-in user).
+ */
+export interface CreateTaskApiRequest {
+  team: number;
+  ciphertext: string;
+  nonce: string;
+  start_date: string;
+  end_date: string;
+  priority: 'high' | 'medium' | 'low';
+  status: 'todo' | 'in-progress' | 'in-review' | 'done';
+  assignees: number[];
+  keys: TaskKeyWritePayload[];
+}
+
+/** `POST /task/delegate/` body: hand the current user's place on a task to these people. */
+export interface DelegateTaskApiRequest {
+  task_id: number;
+  user_ids: number[];
 }
 
 /** User summary returned by `POST /auth/register` and `POST /auth/login`. */
@@ -185,7 +222,6 @@ export interface EncryptedTaskApiResponse {
   end_date: string;
   priority: 'low' | 'medium' | 'high';
   status: 'todo' | 'in-progress' | 'in-review' | 'done';
-  progress: number;
   delegation_count: number;
   completed_by: number | null;
   completed_at: string | null;
@@ -215,4 +251,25 @@ export interface TaskLogApiResponse {
   target_user: number | null;
   details: Record<string, unknown>;
   created_at: string;
+}
+
+/** Someone a task refers to (owner, assignee, key wrapper), in `GET /tasks/` `users`. */
+export interface TaskUserApiResponse {
+  id: number;
+  username: string;
+  /** `''` when not set. */
+  image_url: string;
+  public_key: string;
+}
+
+/** `GET /tasks/`: every task the user holds a key for, plus everyone they refer to. */
+export interface TaskListApiResponse {
+  tasks: EncryptedTaskApiResponse[];
+  users: TaskUserApiResponse[];
+}
+
+/** `GET /tasks/<id>/`. */
+export interface TaskDetailApiResponse {
+  task: EncryptedTaskApiResponse;
+  users: TaskUserApiResponse[];
 }

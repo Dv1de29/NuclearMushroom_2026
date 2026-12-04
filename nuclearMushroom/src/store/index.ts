@@ -15,6 +15,7 @@ import { authReducer } from './auth/auth.slice';
 import { settingsReducer } from './settings/settings.slice';
 import { reduxPersistStorage } from './storage';
 import { tasksReducer } from './tasks/tasks.slice';
+import { teamsReducer } from './teams/teams.slice';
 import { userReducer } from './user/user.slice';
 
 const rootReducer = combineReducers({
@@ -22,6 +23,7 @@ const rootReducer = combineReducers({
   settings: settingsReducer,
   user: userReducer,
   tasks: tasksReducer,
+  teams: teamsReducer,
 });
 
 const persistedReducer = persistReducer(

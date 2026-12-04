@@ -3,14 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useColors } from '@/hooks/use-colors';
 import type { SemanticColors } from '@/theme/colors';
-import type { TaskStatus } from '@/types/task';
-
-const STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: 'To do',
-  'in-progress': 'In progress',
-  'in-review': 'In review',
-  done: 'Done',
-};
+import { TASK_STATUS_LABEL, type TaskStatus } from '@/types/task';
 
 const statusColors = (colors: SemanticColors, status: TaskStatus) => {
   switch (status) {
@@ -32,7 +25,7 @@ export function StatusTag({ status }: { status: TaskStatus }) {
 
   return (
     <View style={[styles.tag, { backgroundColor: background }]}>
-      <Text style={[styles.label, { color: text }]}>{STATUS_LABEL[status]}</Text>
+      <Text style={[styles.label, { color: text }]}>{TASK_STATUS_LABEL[status]}</Text>
     </View>
   );
 }

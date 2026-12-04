@@ -3,17 +3,11 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useColors } from '@/hooks/use-colors';
 import type { SemanticColors } from '@/theme/colors';
-import type { Task, TaskPerson, TaskPriority } from '@/types/task';
+import { TASK_PRIORITY_LABEL, type Task, type TaskPerson, type TaskPriority } from '@/types/task';
 import { Avatar } from '../avatar';
 import { countDays, formatDate, formatDateRange } from '@/utils/date';
 
 import { AVATAR_BORDER, AVATAR_OVERLAP, AVATAR_SIZE, styles } from './styles';
-
-const PRIORITY_LABEL: Record<TaskPriority, string> = {
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
-};
 
 const priorityColors = (colors: SemanticColors, priority: TaskPriority) => {
   switch (priority) {
@@ -34,7 +28,7 @@ interface PeopleTaskProps {
   onPress?: () => void;
 }
 
-/** Task card: priority and progress, title, the days it runs, due date and the people on it. */
+/** Task card: priority, title, the days it runs, due date and the people on it. */
 export function PeopleTask({ task, onPress }: PeopleTaskProps) {
   const colors = useColors();
   const priority = priorityColors(colors, task.priority);
@@ -46,7 +40,7 @@ export function PeopleTask({ task, onPress }: PeopleTaskProps) {
       onPress={onPress}
       disabled={!onPress}
       role="button"
-      accessibilityLabel={`${task.title}, ${PRIORITY_LABEL[task.priority]} priority, ${task.progress}% done`}
+      accessibilityLabel={`${task.title}, ${TASK_PRIORITY_LABEL[task.priority]} priority`}
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: cardColor },
@@ -55,14 +49,9 @@ export function PeopleTask({ task, onPress }: PeopleTaskProps) {
       <View style={styles.topRow}>
         <View style={[styles.priorityPill, { backgroundColor: priority.background }]}>
           <Text style={[styles.priorityText, { color: priority.text }]}>
-            {PRIORITY_LABEL[task.priority]}
+            {TASK_PRIORITY_LABEL[task.priority]}
           </Text>
         </View>
-        <Text
-          accessibilityLabel={`${task.progress}% done`}
-          style={[styles.progress, { color: colors.text.secondary }]}>
-          {task.progress}%
-        </Text>
       </View>
 
       <Text numberOfLines={2} style={[styles.title, { color: colors.text.primary }]}>
