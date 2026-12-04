@@ -25,6 +25,23 @@ const VIRTUAL_STUBS = new Map([
      export async function setItemAsync(k, v) { store.set(k, v); }
      export async function deleteItemAsync(k) { store.delete(k); }`,
   ],
+  [
+    'expo-sqlite',
+    `export async function openDatabaseAsync() {
+       throw new Error('Inject openDatabaseAsync in Node unit tests');
+     }`,
+  ],
+  [
+    'react-native-mmkv',
+    `export function createMMKV() {
+       const map = new Map();
+       return {
+         set: (k, v) => map.set(k, v),
+         getString: (k) => map.get(k),
+         remove: (k) => map.delete(k),
+       };
+     }`,
+  ],
 ]);
 
 module.registerHooks({
@@ -656,4 +673,162 @@ test('E2EE task crypto contract: X encrypts task -> wraps TaskKey for Y -> Y dec
     decryptTaskContent(tamperedB64, encryptedTask.nonce, zKeyCheck, sodium),
   );
   wipeKeyMaterial(zKeyCheck);
+});
+
+test('tasks and teams Redux state reset cleanly on logout / clearAuthSession / session expiry', async () => {
+  const { combineReducers, configureStore } = await import('@reduxjs/toolkit');
+  const { authReducer, clearAuthSession, setAuthSession } = await import('@/store/auth/auth.slice');
+  const { handleSessionExpiredThunk } = await import('@/store/auth/auth.thunks');
+  const {
+    clearTasks,
+    selectAllTasks,
+    selectTasksLoadStatus,
+    tasksReducer,
+    taskUpserted,
+  } = await import('@/store/tasks/tasks.slice');
+  const { selectAllTeams, teamsReducer } = await import('@/store/teams/teams.slice');
+  const { selectCurrentUser, setUser, userReducer } = await import('@/store/user/user.slice');
+
+  const testStore = configureStore({
+    reducer: combineReducers({
+      auth: authReducer,
+      user: userReducer,
+      tasks: tasksReducer,
+      teams: teamsReducer,
+    }),
+  });
+
+  const sampleTask = {
+    id: 101,
+    title: 'User A Private Task',
+    description: 'Decrypted confidential notes belonging only to User A',
+    priority: 'high',
+    status: 'in-progress',
+    teamId: 1,
+    teamName: 'Security',
+    owner: { id: 1, username: 'alice' },
+    participants: [{ id: 1, username: 'alice' }],
+    startDate: '2026-12-04',
+    endDate: '2026-12-05',
+  };
+
+  // Seed User A session & decrypted task in memory
+  testStore.dispatch(
+    setAuthSession({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA' }),
+  );
+  testStore.dispatch(
+    setUser({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA', role: 'Lead', imageUrl: '' }),
+  );
+  testStore.dispatch(taskUpserted(sampleTask));
+  assert.equal(selectAllTasks(testStore.getState()).length, 1);
+
+  // Explicit clearTasks resets entities & metadata
+  testStore.dispatch(clearTasks());
+  assert.equal(selectAllTasks(testStore.getState()).length, 0);
+  assert.equal(selectTasksLoadStatus(testStore.getState()), 'idle');
+
+  // Re-seed task, then verify dispatching clearAuthSession alone wipes tasks via extraReducers
+  testStore.dispatch(taskUpserted(sampleTask));
+  assert.equal(selectAllTasks(testStore.getState()).length, 1);
+  testStore.dispatch(clearAuthSession());
+  assert.equal(selectAllTasks(testStore.getState()).length, 0);
+  assert.equal(selectAllTeams(testStore.getState()).length, 0);
+  assert.deepEqual(testStore.getState().tasks.pendingUpdates, {});
+
+  // Re-seed full state and verify handleSessionExpiredThunk wipes auth, user, tasks, teams
+  testStore.dispatch(
+    setAuthSession({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA' }),
+  );
+  testStore.dispatch(
+    setUser({ id: 1, email: 'alice@example.com', username: 'alice', publicKey: 'pubA', role: 'Lead', imageUrl: '' }),
+  );
+  testStore.dispatch(taskUpserted(sampleTask));
+  testStore.dispatch(handleSessionExpiredThunk());
+
+  assert.equal(testStore.getState().auth.isAuthenticated, false);
+  assert.equal(selectCurrentUser(testStore.getState()), null);
+  assert.equal(selectAllTasks(testStore.getState()).length, 0);
+  assert.equal(selectAllTeams(testStore.getState()).length, 0);
+});
+
+test('openEncryptedLocalDb generates 64-hex SecureStore key, runs PRAGMA key + cipher_version, and persists audit logs', async () => {
+  const { createLocalAuditLogger } = await import('@/audit/localAudit');
+  const { openEncryptedLocalDb, SQLCIPHER_KEY_STORAGE_KEY } = await import(
+    '@/db/encryptedLocalDb'
+  );
+
+  const secureStore = createMemorySecureStoreAdapter();
+  const auditLogger = createLocalAuditLogger();
+  await auditLogger.log('REGISTER', { actorEmail: 'Alice@Example.COM', details: { user_id: 1 } });
+
+  const executedSql = [];
+  const rows = [];
+  const createMockDb = (cipherVersion) => ({
+    async execAsync(sql) {
+      executedSql.push(sql.trim());
+    },
+    async getFirstAsync(sql) {
+      executedSql.push(sql.trim());
+      if (sql.includes('PRAGMA cipher_version')) {
+        return cipherVersion ? { cipher_version: cipherVersion } : null;
+      }
+      return null;
+    },
+    async runAsync(sql, params = []) {
+      if (sql.startsWith('INSERT INTO local_audit_log')) {
+        rows.push({
+          id: params[0],
+          action: params[1],
+          timestamp: params[2],
+          actor_email: params[3],
+          details_json: params[4],
+        });
+      }
+    },
+    async getAllAsync(_sql, params = []) {
+      const limit = params[0] ?? 100;
+      return [...rows].reverse().slice(0, limit);
+    },
+  });
+
+  const errors = [];
+  const result = await openEncryptedLocalDb({
+    secureStore,
+    auditLogger,
+    generateHexKey: async () => 'a1b2c3d4'.repeat(8),
+    openDatabaseAsync: async () => createMockDb('4.6.1 community'),
+    logger: { warn: () => {}, error: (msg) => errors.push(msg) },
+  });
+
+  const savedKey = secureStore.map.get(SQLCIPHER_KEY_STORAGE_KEY);
+  assert.equal(savedKey, 'a1b2c3d4'.repeat(8));
+  assert.equal(result.isSqlCipherActive, true);
+  assert.equal(result.cipherVersion, '4.6.1 community');
+  assert.equal(errors.length, 0);
+  assert.equal(executedSql[0], `PRAGMA key = "x'${savedKey}'";`);
+  assert.equal(executedSql[1], 'PRAGMA cipher_version;');
+  assert.equal(executedSql[2], 'PRAGMA journal_mode = WAL;');
+  assert.equal(rows.length, 1, 'Pre-boot buffered audit entry must flush to SQLCipher DB');
+
+  await auditLogger.log('LOGIN_SUCCESS', { actorEmail: 'alice@example.com' });
+  assert.equal(rows.length, 2);
+
+  // Subsequent open reuses existing SecureStore key and logs error if SQLCipher is missing
+  let regenerated = false;
+  const fallbackErrors = [];
+  const fallbackResult = await openEncryptedLocalDb({
+    secureStore,
+    auditLogger: createLocalAuditLogger(),
+    generateHexKey: async () => {
+      regenerated = true;
+      return 'ffffffff'.repeat(8);
+    },
+    openDatabaseAsync: async () => createMockDb(null),
+    logger: { warn: () => {}, error: (msg) => fallbackErrors.push(msg) },
+  });
+  assert.equal(regenerated, false, 'Existing SQLCipher key in SecureStore must be reused');
+  assert.equal(fallbackResult.isSqlCipherActive, false);
+  assert.equal(fallbackResult.cipherVersion, null);
+  assert.equal(fallbackErrors.length, 1);
+  assert.match(fallbackErrors[0], /SQLCipher is NOT active/);
 });
