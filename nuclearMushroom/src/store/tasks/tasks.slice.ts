@@ -7,9 +7,9 @@ import {
 } from '@reduxjs/toolkit';
 
 import type { RootState } from '@/store';
-import type { Task } from '@/types/task';
+import type { Task, TaskChanges } from '@/types/task';
 
-import { fetchTasks } from './tasks.thunks';
+import { createTask, fetchTask, fetchTasks, updateTask } from './tasks.thunks';
 
 /**
  * Every task, stored once by id (`ids` + `entities`), so a task changed in one
@@ -24,11 +24,17 @@ export interface TasksState extends ReturnType<typeof tasksAdapter.getInitialSta
   loadStatus: 'idle' | 'loading' | 'succeeded' | 'failed';
   /** The last fetch error, while `loadStatus` is `failed`. */
   error: string | null;
+  /**
+   * The values `updateTask` replaced, by request id, kept until the save finishes so a
+   * failed save can put them back.
+   */
+  pendingUpdates: Record<string, { id: string; previous: TaskChanges }>;
 }
 
 const initialState: TasksState = tasksAdapter.getInitialState({
   loadStatus: 'idle',
   error: null,
+  pendingUpdates: {},
 });
 
 const tasksSlice = createSlice({
@@ -61,6 +67,34 @@ const tasksSlice = createSlice({
       .addCase(fetchTasks.rejected, (state, action) => {
         state.loadStatus = 'failed';
         state.error = action.error.message ?? 'Could not load tasks';
+      })
+      .addCase(fetchTask.fulfilled, (state, action) => {
+        tasksAdapter.upsertOne(state, action.payload);
+      })
+      .addCase(createTask.fulfilled, (state, action) => {
+        tasksAdapter.addOne(state, action.payload);
+      })
+      // Shows the change right away, remembering what it replaced.
+      .addCase(updateTask.pending, (state, action) => {
+        const { id, changes } = action.meta.arg;
+        const task = state.entities[id];
+        if (!task) return;
+        const previous = Object.fromEntries(
+          Object.keys(changes).map((key) => [key, task[key as keyof TaskChanges]]),
+        ) as TaskChanges;
+        state.pendingUpdates[action.meta.requestId] = { id, previous };
+        tasksAdapter.updateOne(state, { id, changes });
+      })
+      // Takes the server's version of the task.
+      .addCase(updateTask.fulfilled, (state, action) => {
+        delete state.pendingUpdates[action.meta.requestId];
+        tasksAdapter.upsertOne(state, action.payload);
+      })
+      // Puts the replaced values back.
+      .addCase(updateTask.rejected, (state, action) => {
+        const pending = state.pendingUpdates[action.meta.requestId];
+        delete state.pendingUpdates[action.meta.requestId];
+        if (pending) tasksAdapter.updateOne(state, { id: pending.id, changes: pending.previous });
       });
   },
 });

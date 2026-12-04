@@ -10,6 +10,7 @@ export interface HealthApiResponse {
 
 /** `GET /user/` — the current user. */
 export interface UserApiResponse {
+  id: string;
   username: string;
   email: string;
   role: string;
@@ -38,4 +39,31 @@ export interface TaskApiResponse {
   /** First and last day, ISO dates like `2026-08-25`, both included. Equal for a one-day task. */
   start_date: string;
   end_date: string;
+}
+
+/** `PATCH /tasks/<id>/` body: only the fields being changed. */
+export type UpdateTaskApiRequest = Partial<
+  Pick<
+    TaskApiResponse,
+    | 'title'
+    | 'description'
+    | 'priority'
+    | 'status'
+    | 'progress'
+    | 'team_name'
+    | 'start_date'
+    | 'end_date'
+  >
+>;
+
+/** `POST /tasks/` body. The server sets the id, the owner (the current user) and progress 0. */
+export type CreateTaskApiRequest = Pick<
+  TaskApiResponse,
+  'title' | 'description' | 'priority' | 'status' | 'team_name' | 'start_date' | 'end_date'
+>;
+
+/** `POST /task/delegate/` body: hand the current user's place on a task to these people. */
+export interface DelegateTaskApiRequest {
+  task_id: string;
+  user_ids: string[];
 }

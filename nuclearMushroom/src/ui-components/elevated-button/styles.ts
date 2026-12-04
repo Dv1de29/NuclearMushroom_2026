@@ -25,7 +25,13 @@ export const PRESS_3D = {
   disabledBottomBorder: 2,
 } as const;
 
-export type ElevatedButtonVariant = 'primary' | 'secondary' | 'accent' | 'destructive' | 'flat';
+export type ElevatedButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'positive'
+  | 'destructive'
+  | 'flat';
 
 interface VariantColors {
   /** Face color. */
@@ -51,6 +57,8 @@ export const getVariantColors = (
       return { face: colors.cta.secondary, lip: colors.shadow.dark, content: '#FFFFFF', outline: PRESS_3D.borderWidth };
     case 'accent':
       return { face: colors.accent.solid, lip: colors.shadow.dark, content: colors.accent.onSolid, outline: PRESS_3D.borderWidth };
+    case 'positive':
+      return { face: colors.positive.solid, lip: colors.shadow.dark, content: colors.positive.onSolid, outline: PRESS_3D.borderWidth };
     case 'destructive':
       return { face: colors.destructive.text, lip: colors.shadow.dark, content: '#FFFFFF', outline: PRESS_3D.borderWidth };
     case 'flat':

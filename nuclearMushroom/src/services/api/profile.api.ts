@@ -18,6 +18,7 @@ export const getUser = (): Promise<UserApiResponse> =>
 
 /** Converts the backend's user to the app's `User` (as stored in Redux). */
 export const toUser = (response: UserApiResponse): User => ({
+  id: response.id,
   username: response.username,
   email: response.email,
   role: response.role,

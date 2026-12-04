@@ -47,6 +47,7 @@ export interface ElevatedButtonProps extends Omit<PressableProps, 'children' | '
    * - `primary`: the main action (default)
    * - `secondary`: a second, less important action
    * - `accent`: the app's accent color, for highlighted actions
+   * - `positive`: confirms something good (green)
    * - `destructive`: deletes something or can't be undone
    * - `flat`: low emphasis, white with an outline
    */

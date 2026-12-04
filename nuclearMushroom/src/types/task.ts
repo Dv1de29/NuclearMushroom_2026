@@ -1,6 +1,25 @@
 export type TaskPriority = 'high' | 'medium' | 'low';
 
+/** Every priority, highest first. */
+export const TASK_PRIORITIES: readonly TaskPriority[] = ['high', 'medium', 'low'];
+
+export const TASK_PRIORITY_LABEL: Record<TaskPriority, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+
 export type TaskStatus = 'todo' | 'in-progress' | 'in-review' | 'done';
+
+/** Every status, in workflow order (as listed in the status picker). */
+export const TASK_STATUSES: readonly TaskStatus[] = ['todo', 'in-progress', 'in-review', 'done'];
+
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
+  todo: 'To do',
+  'in-progress': 'In progress',
+  'in-review': 'In review',
+  done: 'Done',
+};
 
 /** Someone on a task: its owner or a participant. */
 export interface TaskPerson {
@@ -30,3 +49,24 @@ export interface Task {
   startDate: string;
   endDate: string;
 }
+
+/** The task fields the app can change (see `updateTask` in `store/tasks/tasks.thunks.ts`). */
+export type TaskChanges = Partial<
+  Pick<
+    Task,
+    | 'title'
+    | 'description'
+    | 'priority'
+    | 'status'
+    | 'progress'
+    | 'teamName'
+    | 'startDate'
+    | 'endDate'
+  >
+>;
+
+/** What the Add Task form fills in; the server adds the id, owner and progress. */
+export type NewTask = Pick<
+  Task,
+  'title' | 'description' | 'priority' | 'status' | 'teamName' | 'startDate' | 'endDate'
+>;

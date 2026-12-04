@@ -4,6 +4,8 @@ import { fetchUser } from './user.thunks';
 
 /** The signed-in user, as the backend sends it. */
 export interface User {
+  /** Matches `TaskPerson.id`, e.g. to tell if the user is on a task. */
+  id: string;
   username: string;
   email: string;
   role: string;

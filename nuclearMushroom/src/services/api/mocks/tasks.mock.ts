@@ -1,6 +1,14 @@
 import { addDays, startOfDay, toIsoDate } from '@/utils/date';
 
-import type { TaskApiResponse, TaskPersonApiResponse } from '../api.types';
+import { ApiError } from '../api-error';
+import type {
+  CreateTaskApiRequest,
+  DelegateTaskApiRequest,
+  TaskApiResponse,
+  TaskPersonApiResponse,
+  UpdateTaskApiRequest,
+} from '../api.types';
+import { MOCK_USER } from './user.mock';
 
 /**
  * Fake `GET /tasks/` response, in the backend's shape.
@@ -15,7 +23,21 @@ const PEOPLE: TaskPersonApiResponse[] = [
   { id: 'p5', username: 'Leo Grant', image_url: 'https://i.pravatar.cc/100?img=33' },
   { id: 'p6', username: 'Ivy Moss', image_url: 'https://i.pravatar.cc/100?img=32' },
   { id: 'p7', username: 'Dan Brooks', image_url: 'https://i.pravatar.cc/100?img=59' },
+  // On no task at first: always someone to delegate to.
+  { id: 'p8', username: 'Nora Vance', image_url: 'https://i.pravatar.cc/100?img=44' },
+  { id: 'p9', username: 'Omar Haddad', image_url: 'https://i.pravatar.cc/100?img=53' },
+  { id: 'p10', username: 'Eva Lind', image_url: null },
 ];
+
+/** How many of `PEOPLE` get put on tasks; the rest are only delegation candidates. */
+const ASSIGNABLE_PEOPLE = 7;
+
+/** The mock user (`GET /user/`) as a task person. */
+const ME: TaskPersonApiResponse = {
+  id: MOCK_USER.id,
+  username: MOCK_USER.username,
+  image_url: MOCK_USER.image_url,
+};
 
 const TITLES = [
   'Salon App Wireframe',
@@ -63,10 +85,70 @@ export const MOCK_TASKS: TaskApiResponse[] = Array.from({ length: TASK_COUNT }, 
     status: STATUSES[i % STATUSES.length],
     progress: (82 - i * 9 + 100) % 100,
     team_name: teamName,
-    owner: PEOPLE[i % PEOPLE.length],
-    // 1 to 6 people, so some tasks show the "+N participants" row.
-    participants: PEOPLE.slice(0, (i % 6) + 1),
+    owner: PEOPLE[i % ASSIGNABLE_PEOPLE],
+    // 1 to 6 people, so some tasks show the "+N participants" row. The mock user is on
+    // every other task, so some show the Delegate row and some don't.
+    participants:
+      i % 2 === 0
+        ? [ME, ...PEOPLE.slice(0, i % 6)]
+        : PEOPLE.slice(0, (i % 6) + 1),
     start_date: toIsoDate(start),
     end_date: toIsoDate(lastDay),
   };
 });
+
+/**
+ * Fake `PATCH /tasks/<id>/`: applies the changes to the mock list, like a server would,
+ * so later fetches in this session return them too. Unknown ids fail with a 404.
+ */
+export const patchMockTask = (taskId: string, changes: UpdateTaskApiRequest): TaskApiResponse => {
+  const task = MOCK_TASKS.find((t) => t.id === taskId);
+  if (!task) {
+    throw new ApiError(404, { detail: 'Not found.' }, 'PATCH', `/tasks/${taskId}/`);
+  }
+  return Object.assign(task, changes);
+};
+
+/**
+ * Fake `POST /tasks/`: adds the task to the mock list, owned by the mock user, so later
+ * fetches in this session return it too.
+ */
+export const createMockTask = (request: CreateTaskApiRequest): TaskApiResponse => {
+  const task: TaskApiResponse = {
+    ...request,
+    id: `task-${Date.now()}`,
+    progress: 0,
+    owner: ME,
+    participants: [ME],
+  };
+  MOCK_TASKS.push(task);
+  return task;
+};
+
+const findMockTask = (taskId: string, method: string, url: string): TaskApiResponse => {
+  const task = MOCK_TASKS.find((t) => t.id === taskId);
+  if (!task) throw new ApiError(404, { detail: 'Not found.' }, method, url);
+  return task;
+};
+
+/** Fake `GET /tasks/<id>/`. Unknown ids fail with a 404. */
+export const getMockTask = (taskId: string): TaskApiResponse =>
+  findMockTask(taskId, 'GET', `/tasks/${taskId}/`);
+
+/** Fake `GET /users/canDelegate/?task_id=<id>`: everyone not already on the task. */
+export const getMockDelegateCandidates = (taskId: string): TaskPersonApiResponse[] => {
+  const task = findMockTask(taskId, 'GET', '/users/canDelegate/');
+  const onTask = new Set(task.participants.map((p) => p.id));
+  return PEOPLE.filter((person) => !onTask.has(person.id));
+};
+
+/**
+ * Fake `POST /task/delegate/`: takes the mock user off the task and puts the picked
+ * people on it, so the next `GET /tasks/<id>/` shows the change.
+ */
+export const delegateMockTask = ({ task_id, user_ids }: DelegateTaskApiRequest): void => {
+  const task = findMockTask(task_id, 'POST', '/task/delegate/');
+  const onTask = new Set(task.participants.map((p) => p.id));
+  const delegates = PEOPLE.filter((p) => user_ids.includes(p.id) && !onTask.has(p.id));
+  task.participants = [...task.participants.filter((p) => p.id !== ME.id), ...delegates];
+};
