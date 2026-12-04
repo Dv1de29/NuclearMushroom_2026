@@ -11,4 +11,4 @@ docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt \
   nuclearMushroom/certs/caddy-root.crt
 
 echo "Saved nuclearMushroom/certs/caddy-root.crt"
-echo "Rebuild the Android app (npm run android) so it trusts this certificate."
+echo "Run 'npm run prebuild && npm run android' in nuclearMushroom/ so the Android app trusts this certificate."

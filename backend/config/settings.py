@@ -29,20 +29,27 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY', 'django-insecure-dev-only-change-me'
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-# Strictly separate 256-bit+ signing key for HS256 JWT tokens.
 _RUNNING_TESTS = (
     any(arg in sys.argv for arg in ('test', 'pytest'))
     or 'PYTEST_CURRENT_TEST' in os.environ
 )
-JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '')
+
+# SECURITY WARNING: keep the secret key used in production secret!
+# Handles blank DJANGO_SECRET_KEY= from .env.example gracefully in DEBUG/tests.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+if not SECRET_KEY:
+    if DEBUG or _RUNNING_TESTS:
+        SECRET_KEY = 'django-insecure-dev-only-change-me'
+    else:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY environment variable must be set when DEBUG is False.'
+        )
+
+# Strictly separate 256-bit+ signing key for HS256 JWT tokens.
+JWT_SIGNING_KEY = os.environ.get('JWT_SIGNING_KEY', '').strip()
 if not JWT_SIGNING_KEY:
     if DEBUG or _RUNNING_TESTS:
         JWT_SIGNING_KEY = 'dev-only-jwt-signing-key-change-me-in-production-256bit'
@@ -56,9 +63,12 @@ if len(JWT_SIGNING_KEY.encode('utf-8')) < 32:
     raise ImproperlyConfigured('JWT_SIGNING_KEY must be at least 32 bytes (256 bits).')
 
 # '*' in debug so a phone on the same Wi-Fi can reach the dev server by LAN IP.
-ALLOWED_HOSTS = os.environ.get(
-    'DJANGO_ALLOWED_HOSTS', '*' if DEBUG else 'localhost'
-).split(',')
+_RAW_ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '').strip()
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in (_RAW_ALLOWED_HOSTS or ('*' if DEBUG else 'localhost')).split(',')
+    if host.strip()
+]
 
 # Django sits behind Caddy, which terminates HTTPS and sets X-Forwarded-Proto.
 # Safe because the backend container is only reachable through Caddy.
@@ -151,7 +161,7 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
-    'NUM_PROXIES': int(os.environ.get('DRF_NUM_PROXIES', '1')),
+    'NUM_PROXIES': int(os.environ.get('DRF_NUM_PROXIES', '').strip() or '1'),
     'DEFAULT_THROTTLE_RATES': {
         'auth_register': '10/min',
         'auth_login': '10/min',

@@ -63,6 +63,26 @@ class AccountsAuthTestCase(APITestCase):
         response = self.client.get('/admin/')
         self.assertEqual(response.status_code, 404)
 
+    def test_health_endpoint_is_public_and_does_not_pollute_audit_log(self):
+        res = self.client.get(
+            '/api/health/',
+            HTTP_X_FORWARDED_PROTO='https',
+            HTTP_AUTHORIZATION='Bearer stale-invalid-token',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {'status': 'ok'})
+        self.assertEqual(AuditLog.objects.count(), 0)
+
+    def test_sqlite_wal_and_caddy_proxy_settings_are_configured(self):
+        db_options = settings.DATABASES['default']['OPTIONS']
+        self.assertIn('journal_mode=WAL', db_options.get('init_command', ''))
+        self.assertEqual(db_options.get('transaction_mode'), 'IMMEDIATE')
+        self.assertEqual(
+            settings.SECURE_PROXY_SSL_HEADER,
+            ('HTTP_X_FORWARDED_PROTO', 'https'),
+        )
+        self.assertEqual(settings.REST_FRAMEWORK['NUM_PROXIES'], 1)
+
     def test_register_success_hashes_argon2_signs_hs256_and_audits(self):
         payload = _register_payload(email='  Alice.Smith@Example.COM  ', username='alice')
         response = self.client.post(
