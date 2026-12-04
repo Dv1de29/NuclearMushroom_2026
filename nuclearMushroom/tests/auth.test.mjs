@@ -1,0 +1,507 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import module from 'node:module';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+globalThis.__DEV__ = false;
+
+// Register Node 24 synchronous module hooks so we can import the actual TypeScript
+// source modules (`@/crypto/authCrypto`, `@/services/api/client`, etc.) directly
+// without native React Native / Expo runtime bindings.
+const VIRTUAL_STUBS = new Map([
+  [
+    'react-native',
+    `export const Platform = { OS: 'android', select: (obj) => obj.android ?? obj.default };`,
+  ],
+  [
+    'expo-secure-store',
+    `const store = new Map();
+     export async function getItemAsync(k) { return store.has(k) ? store.get(k) : null; }
+     export async function setItemAsync(k, v) { store.set(k, v); }
+     export async function deleteItemAsync(k) { store.delete(k); }`,
+  ],
+]);
+
+module.registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (VIRTUAL_STUBS.has(specifier)) {
+      return { url: `virtual:${specifier}`, shortCircuit: true };
+    }
+    if (specifier.startsWith('@/')) {
+      const base = path.join(PROJECT_ROOT, 'src', specifier.slice(2));
+      for (const candidate of [`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')]) {
+        if (fs.existsSync(candidate)) {
+          return { url: pathToFileURL(candidate).href, shortCircuit: true };
+        }
+      }
+    }
+    if ((specifier.startsWith('./') || specifier.startsWith('../')) && context.parentURL?.startsWith('file:')) {
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
+      const base = path.resolve(parentDir, specifier);
+      if (!fs.existsSync(base)) {
+        for (const candidate of [`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts')]) {
+          if (fs.existsSync(candidate)) {
+            return { url: pathToFileURL(candidate).href, shortCircuit: true };
+          }
+        }
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith('virtual:')) {
+      const key = url.slice('virtual:'.length);
+      return {
+        format: 'module',
+        source: VIRTUAL_STUBS.get(key),
+        shortCircuit: true,
+      };
+    }
+    return nextLoad(url, context);
+  },
+});
+
+const STANDARD_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
+
+function assertStrictStandardBase64Bytes(value, expectedBytes, label) {
+  assert.equal(typeof value, 'string', `${label} must be a string`);
+  assert.equal(value.length % 4, 0, `${label} must be padded Standard Base64`);
+  assert.match(value, STANDARD_BASE64_RE, `${label} must use RFC 4648 Standard Base64 alphabet`);
+  const decoded = Buffer.from(value, 'base64');
+  assert.equal(decoded.toString('base64'), value, `${label} must be canonical Standard Base64`);
+  assert.equal(decoded.length, expectedBytes, `${label} must decode to ${expectedBytes} bytes`);
+}
+
+function createMemorySecureStoreAdapter() {
+  const map = new Map();
+  return {
+    map,
+    async getItemAsync(key) {
+      return map.has(key) ? map.get(key) : null;
+    },
+    async setItemAsync(key, value) {
+      map.set(key, value);
+    },
+    async deleteItemAsync(key) {
+      map.delete(key);
+    },
+  };
+}
+
+test('normalizeEmail trims whitespace and lowercases entire address', async () => {
+  const { normalizeEmail } = await import('@/crypto/authCrypto');
+  assert.equal(normalizeEmail('  Alice.Smith@Example.COM \n'), 'alice.smith@example.com');
+  assert.equal(normalizeEmail('USER@DOMAIN.ORG'), 'user@domain.org');
+});
+
+test('E2EE crypto contract: deterministic split, Standard Base64 byte lengths, backup encrypt/decrypt & keypair verification', async () => {
+  const sodiumMod = await import('libsodium-wrappers-sumo');
+  const sodium = sodiumMod.default;
+  await sodium.ready;
+
+  const {
+    CRYPTO_CONTRACT,
+    deriveAuthAndBackupKeys,
+    generateAndEncryptKeyPair,
+    decryptPrivateKeyBackup,
+    wipeKeyMaterial,
+  } = await import('@/crypto/authCrypto');
+
+  const d1 = await deriveAuthAndBackupKeys('  Alice@Example.COM ', 'Correct-Horse-42!', sodium);
+  const d2 = await deriveAuthAndBackupKeys('alice@example.com', 'Correct-Horse-42!', sodium);
+
+  assert.equal(d1.normalizedEmail, 'alice@example.com');
+  assert.equal(d1.authSecret, d2.authSecret, 'Normalized email must yield identical auth_secret');
+  assert.deepEqual(d1.backupKey, d2.backupKey, 'Normalized email must yield identical backup_key');
+  assert.equal(d1.backupKey.length, CRYPTO_CONTRACT.BACKUP_KEY_BYTES);
+  assertStrictStandardBase64Bytes(d1.authSecret, 32, 'auth_secret');
+
+  // backupKey (subkey 1) and authSecret (subkey 2) must be distinct
+  const backupKeyB64 = Buffer.from(d1.backupKey).toString('base64');
+  assert.notEqual(backupKeyB64, d1.authSecret);
+
+  const keyPair = await generateAndEncryptKeyPair(d1.backupKey, sodium);
+  assertStrictStandardBase64Bytes(keyPair.publicKey, 32, 'public_key');
+  assertStrictStandardBase64Bytes(keyPair.privateKey, 32, 'private_key');
+  assertStrictStandardBase64Bytes(keyPair.privateKeyNonce, 24, 'private_key_nonce');
+  assertStrictStandardBase64Bytes(keyPair.encryptedPrivateKey, 48, 'encrypted_private_key');
+
+  // Decrypt using crypto_scalarmult_base path (web/Node)
+  const decrypted = await decryptPrivateKeyBackup(
+    keyPair.encryptedPrivateKey,
+    keyPair.privateKeyNonce,
+    d2.backupKey,
+    keyPair.publicKey,
+    sodium,
+  );
+  assert.equal(decrypted, keyPair.privateKey);
+
+  // Decrypt using native fallback path (without crypto_scalarmult_base)
+  const nativeLikeSodium = { ...sodium, crypto_scalarmult_base: undefined };
+  const decryptedNativeFallback = await decryptPrivateKeyBackup(
+    keyPair.encryptedPrivateKey,
+    keyPair.privateKeyNonce,
+    d2.backupKey,
+    keyPair.publicKey,
+    nativeLikeSodium,
+  );
+  assert.equal(decryptedNativeFallback, keyPair.privateKey);
+
+  // Wrong password -> different backupKey -> decryption must fail
+  const wrongDerived = await deriveAuthAndBackupKeys('alice@example.com', 'Wrong-Password-99!', sodium);
+  await assert.rejects(
+    () =>
+      decryptPrivateKeyBackup(
+        keyPair.encryptedPrivateKey,
+        keyPair.privateKeyNonce,
+        wrongDerived.backupKey,
+        keyPair.publicKey,
+        sodium,
+      ),
+  );
+
+  // Mismatched expected public key must fail verification on both paths
+  const otherPair = await generateAndEncryptKeyPair(d1.backupKey, sodium);
+  await assert.rejects(
+    () =>
+      decryptPrivateKeyBackup(
+        keyPair.encryptedPrivateKey,
+        keyPair.privateKeyNonce,
+        d2.backupKey,
+        otherPair.publicKey,
+        sodium,
+      ),
+    /does not match account public key/,
+  );
+  await assert.rejects(
+    () =>
+      decryptPrivateKeyBackup(
+        keyPair.encryptedPrivateKey,
+        keyPair.privateKeyNonce,
+        d2.backupKey,
+        otherPair.publicKey,
+        nativeLikeSodium,
+      ),
+    /does not match account public key/,
+  );
+
+  // wipeKeyMaterial zeroes sensitive key bytes
+  wipeKeyMaterial(d1.backupKey);
+  assert.ok(d1.backupKey.every((b) => b === 0));
+  wipeKeyMaterial(d2.backupKey);
+  wipeKeyMaterial(wrongDerived.backupKey);
+});
+
+test('secureSessionStorage stores, updates, and wipes tokens and private key cleanly', async () => {
+  const { createSecureSessionStorage, SECURE_STORAGE_KEYS } = await import('@/auth/secureStorage');
+  const adapter = createMemorySecureStoreAdapter();
+  const storage = createSecureSessionStorage(adapter);
+
+  assert.equal(await storage.hasCompleteSession(), false);
+
+  await storage.saveSession({
+    accessToken: 'acc-1',
+    refreshToken: 'ref-1',
+    privateKey: 'priv-b64',
+  });
+  assert.equal(await storage.hasCompleteSession(), true);
+  assert.equal(adapter.map.get(SECURE_STORAGE_KEYS.ACCESS_TOKEN), 'acc-1');
+  assert.equal(adapter.map.get(SECURE_STORAGE_KEYS.PRIVATE_KEY), 'priv-b64');
+
+  await storage.updateTokens({ accessToken: 'acc-2', refreshToken: 'ref-2' });
+  assert.equal(await storage.getAccessToken(), 'acc-2');
+  assert.equal(await storage.getRefreshToken(), 'ref-2');
+  assert.equal(await storage.getPrivateKey(), 'priv-b64');
+
+  await storage.clearSession();
+  assert.equal(adapter.map.size, 0);
+  assert.equal(await storage.hasCompleteSession(), false);
+  assert.equal(await storage.getAccessToken(), null);
+});
+
+test('API client attaches Bearer token and coalesces concurrent 401s into a single refresh rotation', async () => {
+  const { createSecureSessionStorage } = await import('@/auth/secureStorage');
+  const { createApiClient } = await import('@/services/api/client');
+
+  const adapterStore = createMemorySecureStoreAdapter();
+  const storage = createSecureSessionStorage(adapterStore);
+  await storage.saveSession({
+    accessToken: 'expired-access',
+    refreshToken: 'refresh-v1',
+    privateKey: 'priv-key-preserved',
+  });
+
+  let refreshCallCount = 0;
+  const seenAuthHeaders = [];
+  let expiredNotifications = 0;
+
+  const mockAxiosAdapter = async (config) => {
+    const authHeader =
+      typeof config.headers?.get === 'function'
+        ? config.headers.get('Authorization')
+        : config.headers?.Authorization;
+
+    if (config.url === '/auth/refresh') {
+      refreshCallCount += 1;
+      const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+      assert.equal(body.refresh, 'refresh-v1');
+      assert.equal(authHeader, undefined, 'Refresh request must not send Authorization header');
+      await new Promise((r) => setTimeout(r, 25));
+      return {
+        data: { access: 'fresh-access', refresh: 'refresh-v2' },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      };
+    }
+
+    seenAuthHeaders.push(authHeader);
+    if (authHeader === 'Bearer expired-access') {
+      const error = new Error('Unauthorized');
+      error.isAxiosError = true;
+      error.config = config;
+      error.response = {
+        status: 401,
+        statusText: 'Unauthorized',
+        headers: {},
+        config,
+        data: { detail: 'Token expired' },
+      };
+      throw error;
+    }
+
+    assert.equal(authHeader, 'Bearer fresh-access');
+    return {
+      data: { ok: true, path: config.url },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    };
+  };
+
+  const client = createApiClient({
+    baseURL: 'https://10.0.2.2/api',
+    storage,
+    adapter: mockAxiosAdapter,
+    onSessionExpired: () => {
+      expiredNotifications += 1;
+    },
+  });
+
+  // Fire 5 concurrent requests with expired access token
+  const results = await Promise.all([
+    client.get('/users/1/public-key'),
+    client.get('/users/2/public-key'),
+    client.get('/users/3/public-key'),
+    client.get('/users/4/public-key'),
+    client.get('/users/5/public-key'),
+  ]);
+
+  assert.equal(refreshCallCount, 1, 'Concurrent 401s must trigger exactly ONE refresh rotation');
+  assert.equal(expiredNotifications, 0);
+  assert.equal(results.length, 5);
+  assert.ok(results.every((r) => r.data.ok === true));
+  assert.equal(await storage.getAccessToken(), 'fresh-access');
+  assert.equal(await storage.getRefreshToken(), 'refresh-v2');
+  assert.equal(await storage.getPrivateKey(), 'priv-key-preserved');
+  assert.ok(seenAuthHeaders.includes('Bearer expired-access'));
+  assert.ok(seenAuthHeaders.includes('Bearer fresh-access'));
+});
+
+test('API client wipes SecureStore and triggers onSessionExpired once when refresh fails', async () => {
+  const { createSecureSessionStorage } = await import('@/auth/secureStorage');
+  const { createApiClient } = await import('@/services/api/client');
+
+  const adapterStore = createMemorySecureStoreAdapter();
+  const storage = createSecureSessionStorage(adapterStore);
+  await storage.saveSession({
+    accessToken: 'expired-access',
+    refreshToken: 'revoked-refresh',
+    privateKey: 'priv-key-must-be-wiped',
+  });
+
+  let refreshCallCount = 0;
+  let expiredNotifications = 0;
+
+  const failingAdapter = async (config) => {
+    if (config.url === '/auth/refresh') {
+      refreshCallCount += 1;
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    const error = new Error('Unauthorized');
+    error.isAxiosError = true;
+    error.config = config;
+    error.response = {
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: {},
+      config,
+      data: { detail: 'Token is blacklisted' },
+    };
+    throw error;
+  };
+
+  const client = createApiClient({
+    baseURL: 'https://10.0.2.2/api',
+    storage,
+    adapter: failingAdapter,
+    onSessionExpired: () => {
+      expiredNotifications += 1;
+    },
+  });
+
+  const settled = await Promise.allSettled([
+    client.get('/users/1/public-key'),
+    client.get('/users/2/public-key'),
+    client.get('/users/3/public-key'),
+  ]);
+
+  assert.ok(settled.every((item) => item.status === 'rejected'));
+  assert.equal(refreshCallCount, 1);
+  assert.equal(expiredNotifications, 1);
+  assert.equal(await storage.hasCompleteSession(), false);
+  assert.equal(await storage.getPrivateKey(), null);
+});
+
+test('localAuditLogger enforces strict no-leak rules and flushes to SQLCipher adapter', async () => {
+  const { createLocalAuditLogger, createSqlCipherAuditAdapter } = await import('@/audit/localAudit');
+  const logger = createLocalAuditLogger();
+
+  await logger.log('REGISTER', { actorEmail: 'Alice@Example.COM', details: { user_id: 1 } });
+  await logger.log('KEY_DECRYPTED', { actorEmail: 'alice@example.com' });
+  await logger.log('LOGIN_SUCCESS', { actorEmail: 'alice@example.com' });
+
+  await assert.rejects(
+    () => logger.log('LOGIN_FAILED', { details: { auth_secret: 'leaked' } }),
+    /Refusing to log sensitive key/,
+  );
+
+  // Mock expo-sqlite SQLCipher executor
+  const rows = [];
+  let schemaCreated = false;
+  const mockDb = {
+    async execAsync(sql) {
+      if (sql.includes('CREATE TABLE IF NOT EXISTS local_audit_log')) {
+        schemaCreated = true;
+      }
+    },
+    async runAsync(sql, params = []) {
+      if (sql.startsWith('INSERT INTO local_audit_log')) {
+        rows.push({
+          id: params[0],
+          action: params[1],
+          timestamp: params[2],
+          actor_email: params[3],
+          details_json: params[4],
+        });
+      }
+    },
+    async getAllAsync(_sql, params = []) {
+      const limit = params[0] ?? 100;
+      return [...rows].reverse().slice(0, limit);
+    },
+  };
+
+  await logger.setAdapter(createSqlCipherAuditAdapter(mockDb), { flushExisting: true });
+  assert.equal(schemaCreated, true);
+  assert.equal(rows.length, 3);
+
+  await logger.log('LOGOUT', { actorEmail: 'alice@example.com' });
+  const persisted = await logger.getEntries(10);
+  assert.equal(persisted.length, 4);
+  assert.equal(persisted[0].action, 'LOGOUT');
+  assert.equal(persisted[3].actorEmail, 'alice@example.com');
+});
+
+test('client-side password strength and form validation enforce min 10 chars and feedback', async () => {
+  const {
+    evaluatePasswordStrength,
+    validateRegisterPassword,
+    validateConfirmPassword,
+    validateEmailInput,
+    validateUsernameInput,
+  } = await import('@/pages/auth/validation');
+
+  assert.equal(validateEmailInput('bad-email'), 'Enter a valid email address.');
+  assert.equal(validateEmailInput(' alice@example.com '), null);
+  assert.equal(validateUsernameInput('a'), 'Username must be at least 2 characters.');
+  assert.equal(validateUsernameInput('alice_01'), null);
+
+  assert.equal(evaluatePasswordStrength('Short1!').isAcceptable, false);
+  assert.notEqual(validateRegisterPassword('Short1!'), null);
+  assert.equal(evaluatePasswordStrength('alllowercase').isAcceptable, false);
+  assert.equal(evaluatePasswordStrength('CorrectHorse42!').isAcceptable, true);
+  assert.equal(validateRegisterPassword('CorrectHorse42!'), null);
+  assert.equal(validateConfirmPassword('CorrectHorse42!', 'Mismatch'), 'Passwords do not match.');
+  assert.equal(validateConfirmPassword('CorrectHorse42!', 'CorrectHorse42!'), null);
+});
+
+test('withCaddyNetworkSecurityConfig gracefully no-ops when cert is missing and configures Android when present', async () => {
+  const pluginPath = path.join(PROJECT_ROOT, 'plugins', 'withCaddyNetworkSecurityConfig.js');
+  const withCaddy = module.createRequire(import.meta.url)(pluginPath);
+
+  // Missing cert -> safe no-op
+  const baseConfig = { name: 'test', slug: 'test', _internal: { projectRoot: PROJECT_ROOT } };
+  const noopResult = withCaddy(baseConfig, { certPath: './certs/nonexistent-caddy.crt' });
+  assert.equal(noopResult, baseConfig);
+
+  // Present cert -> attaches mods (verify dangerous mod writes xml + raw cert)
+  const tmpRoot = fs.mkdtempSync(path.join(PROJECT_ROOT, '.tmp-caddy-plugin-'));
+  try {
+    const certDir = path.join(tmpRoot, 'certs');
+    const androidRoot = path.join(tmpRoot, 'android');
+    fs.mkdirSync(certDir, { recursive: true });
+    fs.mkdirSync(androidRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(certDir, 'caddy-root.crt'),
+      '-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----\n',
+      'utf8',
+    );
+
+    const configured = withCaddy(
+      { name: 'test', slug: 'test', _internal: { projectRoot: tmpRoot } },
+      { certPath: './certs/caddy-root.crt' },
+    );
+    assert.ok(configured.mods?.android?.manifest, 'manifest mod must be registered');
+    assert.ok(configured.mods?.android?.dangerous, 'dangerous mod must be registered');
+
+    const manifestOut = await configured.mods.android.manifest({
+      modResults: { manifest: { application: [{ $: { 'android:name': '.MainApplication' } }] } },
+      modRequest: { projectRoot: tmpRoot, platformProjectRoot: androidRoot },
+    });
+    assert.equal(
+      manifestOut.modResults.manifest.application[0].$['android:networkSecurityConfig'],
+      '@xml/network_security_config',
+    );
+
+    await configured.mods.android.dangerous({
+      modResults: {},
+      modRequest: { projectRoot: tmpRoot, platformProjectRoot: androidRoot },
+    });
+
+    const xmlFile = path.join(
+      androidRoot,
+      'app',
+      'src',
+      'main',
+      'res',
+      'xml',
+      'network_security_config.xml',
+    );
+    const rawCert = path.join(androidRoot, 'app', 'src', 'main', 'res', 'raw', 'caddy_root.crt');
+    assert.equal(fs.existsSync(xmlFile), true);
+    assert.equal(fs.existsSync(rawCert), true);
+    const xmlContent = fs.readFileSync(xmlFile, 'utf8');
+    assert.match(xmlContent, /@raw\/caddy_root/);
+    assert.match(xmlContent, /cleartextTrafficPermitted="false"/);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

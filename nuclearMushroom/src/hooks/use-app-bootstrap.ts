@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 
+import { setSessionExpiredListener } from '@/services/api/client';
 import { useAppDispatch } from '@/store';
+import { handleSessionExpiredThunk, hydrateAuthSession } from '@/store/auth/auth.thunks';
 import { fetchTasks } from '@/store/tasks/tasks.thunks';
-import { fetchUser } from '@/store/user/user.thunks';
 
 /**
- * Runs the app's startup work once and reports when it's done.
- * Add new startup steps (config, feature flags…) to `bootstrap` below.
- *
- * A failed step doesn't block the app: it opens with whatever is saved.
+ * Runs the app's startup work once and reports when it's done:
+ * 1. Wires the API client's session-expired callback to reset Redux auth state.
+ * 2. Rehydrates the session securely by verifying `expo-secure-store`.
+ * 3. Fetches tasks only when a valid authenticated session is present.
  */
 export function useAppBootstrap(): { isReady: boolean } {
   const dispatch = useAppDispatch();
@@ -17,19 +18,19 @@ export function useAppBootstrap(): { isReady: boolean } {
   useEffect(() => {
     let isCancelled = false;
 
+    setSessionExpiredListener(() => {
+      dispatch(handleSessionExpiredThunk());
+    });
+
     const bootstrap = async () => {
-      // In parallel: neither needs the other.
-      const [userResult, tasksResult] = await Promise.all([
-        dispatch(fetchUser()),
-        dispatch(fetchTasks()),
-      ]);
-      if (__DEV__) {
-        if (fetchUser.rejected.match(userResult)) {
-          console.warn('[bootstrap] fetchUser failed:', userResult.error);
-        }
-        if (fetchTasks.rejected.match(tasksResult)) {
-          console.warn('[bootstrap] fetchTasks failed:', tasksResult.error);
-        }
+      const isAuthenticated = await dispatch(hydrateAuthSession());
+      if (!isAuthenticated) {
+        return;
+      }
+
+      const tasksResult = await dispatch(fetchTasks());
+      if (__DEV__ && fetchTasks.rejected.match(tasksResult)) {
+        console.warn('[bootstrap] fetchTasks failed:', tasksResult.error);
       }
     };
 
@@ -39,6 +40,7 @@ export function useAppBootstrap(): { isReady: boolean } {
 
     return () => {
       isCancelled = true;
+      setSessionExpiredListener(null);
     };
   }, [dispatch]);
 

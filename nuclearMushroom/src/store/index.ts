@@ -1,4 +1,4 @@
-import { combineReducers, configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore, type ThunkAction, type UnknownAction } from '@reduxjs/toolkit';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   FLUSH,
@@ -11,12 +11,14 @@ import {
   REHYDRATE,
 } from 'redux-persist';
 
+import { authReducer } from './auth/auth.slice';
 import { settingsReducer } from './settings/settings.slice';
 import { reduxPersistStorage } from './storage';
 import { tasksReducer } from './tasks/tasks.slice';
 import { userReducer } from './user/user.slice';
 
 const rootReducer = combineReducers({
+  auth: authReducer,
   settings: settingsReducer,
   user: userReducer,
   tasks: tasksReducer,
@@ -27,7 +29,9 @@ const persistedReducer = persistReducer(
     key: 'root',
     version: 1,
     storage: reduxPersistStorage,
-    // Saved on the phone so they survive a restart. Other server data (tasks) is refetched at startup.
+    // Saved on the phone so they survive a restart.
+    // SECURITY: `auth` is intentionally NOT whitelisted here; session tokens and
+    // the decrypted X25519 private key live strictly in `expo-secure-store`.
     whitelist: ['settings', 'user'],
   },
   rootReducer,
@@ -48,6 +52,12 @@ export const persistor = persistStore(store);
 
 export type RootState = ReturnType<typeof rootReducer>;
 export type AppDispatch = typeof store.dispatch;
+export type AppThunk<ReturnType = void> = ThunkAction<
+  ReturnType,
+  RootState,
+  unknown,
+  UnknownAction
+>;
 
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();

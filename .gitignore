@@ -47,5 +47,9 @@ __pycache__/
 *.py[cod]
 .venv/
 db.sqlite3
+backend/data/
 backend/staticfiles/
 backend/media/
+
+# Caddy local root certificate (different on every machine)
+nuclearMushroom/certs/*.crt

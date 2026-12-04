@@ -2,12 +2,13 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 import { fetchUser } from './user.thunks';
 
-/** The signed-in user, as the backend sends it. */
+/** The signed-in user, as the backend sends it (non-sensitive profile data only). */
 export interface User {
   /** Matches `TaskPerson.id`, e.g. to tell if the user is on a task. */
   id: string;
   username: string;
   email: string;
+  publicKey?: string;
   role: string;
   imageUrl: string;
 }

@@ -1,0 +1,41 @@
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DATA_DIR: /data
+    volumes:
+      # Live code reload: edits on the host restart the dev server
+      - ./backend:/app
+      # SQLite lives on a named volume (WAL mode is unreliable on
+      # folders shared from the Windows drive)
+      - sqlite_data:/data
+    # Reachable only by Caddy, never directly from outside
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CADDY_SITES: ${CADDY_SITES:-localhost, 10.0.2.2}
+      CADDY_DEFAULT_SNI: ${CADDY_DEFAULT_SNI:-10.0.2.2}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds Caddy's local certificate authority: keep it, or the app
+      # has to trust a new certificate
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  sqlite_data:
+  caddy_data:
+  caddy_config:
