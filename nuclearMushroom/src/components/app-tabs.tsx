@@ -46,7 +46,7 @@ function Navbar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
       style={[
         styles.navbar,
         // Keeps the items above the home indicator / gesture bar.
-        { backgroundColor: colors.surface.underground, paddingBottom: insets.bottom + Spacing.two },
+        { backgroundColor: colors.surface.top, paddingBottom: insets.bottom + Spacing.two },
       ]}>
       {state.routes.map((route, index) => {
         const tab = TABS.find((t) => t.name === route.name);

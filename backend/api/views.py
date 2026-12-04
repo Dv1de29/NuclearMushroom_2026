@@ -18,7 +18,7 @@ from accounts.audit import log_audit_event
 from accounts.models import AuditLog, User as AccountsUser
 from accounts.permissions import IsActivatedUser, IsAdminRole, IsStandardUser
 
-from . import push
+from . import push, realtime
 from .models import (
     DeviceToken,
     Notification,
@@ -267,10 +267,14 @@ class TaskListView(APIView):
 
 
 def _notify(task, actor, type_: str, user_ids) -> None:
-    """Saves a notification for each user and pushes it to their phones after commit."""
+    """
+    Saves a notification for each user; after commit, sends it live to their open apps
+    (WebSocket) and as a push to their phones (FCM, for when the app is closed).
+    """
     notifications = Notification.objects.bulk_create(
         Notification(user_id=user_id, task=task, type=type_, actor=actor) for user_id in user_ids
     )
+    realtime.broadcast(notifications)
     push.schedule(notifications)
 
 
